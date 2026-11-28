@@ -24,15 +24,16 @@ const gh = async (path, jwt) => {
 };
 
 // Keep in sync with README "Create the Apps". workflows: pushes and merges touching .github/workflows are refused without it.
+// actions write: re-running failed jobs and dispatching workflows.
 const REQUIRED_PERMISSIONS = {
 	contents: "write",
 	pull_requests: "write",
 	issues: "write",
 	workflows: "write",
+	actions: "write",
 	metadata: "read",
 	checks: "read",
 	statuses: "read",
-	actions: "read",
 };
 
 const dir = getBotsDir();

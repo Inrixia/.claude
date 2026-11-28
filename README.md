@@ -33,7 +33,7 @@ git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/creden
 ### Create the Apps
 
 1. Create two private GitHub Apps manually (e.g. `Inrixia Claude`, `Inrixia Gemini`), with webhooks inactive.
-2. Permissions: `contents` write, `pull_requests` write, `issues` write, `workflows` write, `metadata` read, `checks` read, `statuses` read, `actions` read. `workflows` is required: without it GitHub refuses the bot's pushes and merges that touch `.github/workflows`. After changing permissions, accept the request on each installation (github.com/settings/installations). `setup-gh-apps.mjs` fails when an installation lacks one.
+2. Permissions: `contents` write, `pull_requests` write, `issues` write, `workflows` write, `actions` write, `metadata` read, `checks` read, `statuses` read. `workflows` is required: without it GitHub refuses the bot's pushes and merges that touch `.github/workflows`. `actions` write lets the bot re-run failed jobs (`gh run rerun`) and dispatch workflows. After changing permissions, accept the request on each installation (github.com/settings/installations). `setup-gh-apps.mjs` fails when an installation lacks one.
 3. Generate a private key for each App and save it as `~/.config/gh-agent-bots/<agent>.pem` (`claude.pem`, `gemini.pem`), save `{"bots":{"claude":{"appId":...},"gemini":{"appId":...}}}` to `~/.config/gh-agent-bots/config.json`, install both Apps on your repos, then run `node ~/.claude/hooks/setup-gh-apps.mjs`.
 
 ## Hooks
