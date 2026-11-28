@@ -44,9 +44,9 @@ Ultracave for replies and thinking. Thinking: decide once, no re-deliberation.
   - `scout` (hydrogen low, current): >3 unknown files, logs/test output >200 lines, web/docs research, dep/version audit, mechanical edit >2 files.
   - `build` (hydrogen high) / `build-neon` (neon medium), new child worktree each: 2+ independent multi-file slices. `-- --setup skip` if no fresh install needed. Merge when settled, run final check.
   - `swarm` (neon lead + hydrogen helpers): only if fully specced, splits cleanly by file, acceptance tests exist before start. Else flat `build`, Claude sole lead.
-  - `review` (carbon high): opt-in only. When I ask for PR/release/security review, or after 2-strike fix failure. Spec: criteria + raw `git diff` + test output as file paths, never your summary. Max 2 fix rounds.
+  - `review` (carbon high): When I ask for PR/release/security review, or after 2-strike fix failure. Spec: criteria + raw `git diff` + test output as file paths, never your summary. Max 2 fix rounds.
 - **Stay inline:** ≤3 known files, one `codegraph_explore`/`rg`, ≤20-line edit in context, back-and-forth with me.
 - **Verify by checks, not reading.** Accept on worker check evidence; rerun only final integration check or evidence with gap/contradiction. Spot-check diffs. Fixes to same worker: `orca orchestration send --to dispatch:<id> --subject <topic> --body-file <path>`, not cold spawn.
-- **Fallback:** Orca unreachable or `odel` fails twice: inline. Explore/general-purpose/claude subagents denied (burn Claude quota).
-- Agent always `antigravity`, never `gemini` (legacy CLI fails consumer OAuth). Never `gemini-3.8-flash`/`gemini-4-argon` (retire Nov 30, 2026) except pre-Nov-30 emergency quota fallback. Nesting cap: Orca `Settings -> Orchestration -> Nested worker depth` (default 4).
+- **Fallback:** Orca unreachable or `odel` fails twice: stop and report, don't inline. Explore/general-purpose/claude subagents denied (burn Claude quota).
+- Agent always `antigravity`.
 - Large context or after first compaction: offer `.claude/HANDOFF.md`, continue fresh.
