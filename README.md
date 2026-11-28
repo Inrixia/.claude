@@ -33,12 +33,12 @@ git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/creden
 ### Create the Apps
 
 1. Create two private GitHub Apps manually (e.g. `Inrixia Claude`, `Inrixia Gemini`), with webhooks inactive.
-2. Permissions: `contents` write, `pull_requests` write, `issues` write, `metadata` read, `checks` read, `statuses` read, `actions` read. Optional: `workflows` write (needed to push `.github/workflows` changes as the bot).
+2. Permissions: `contents` write, `pull_requests` write, `issues` write, `workflows` write, `metadata` read, `checks` read, `statuses` read, `actions` read. `workflows` is required: without it GitHub refuses the bot's pushes and merges that touch `.github/workflows`. After changing permissions, accept the request on each installation (github.com/settings/installations). `setup-gh-apps.mjs` fails when an installation lacks one.
 3. Generate a private key for each App and save it as `~/.config/gh-agent-bots/<agent>.pem` (`claude.pem`, `gemini.pem`), save `{"bots":{"claude":{"appId":...},"gemini":{"appId":...}}}` to `~/.config/gh-agent-bots/config.json`, install both Apps on your repos, then run `node ~/.claude/hooks/setup-gh-apps.mjs`.
 
 ## Hooks
 
-- `agent-gh-token.mjs`: refreshes the agent's GitHub App token in `GH_CONFIG_DIR` and asks before `gh pr merge` or personal-account fallbacks.
+- `agent-gh-token.mjs`: refreshes the agent's GitHub App token in `GH_CONFIG_DIR`, asks before `gh pr merge`, and denies gh with any auth other than the bot's (the user's gh config, `GH_TOKEN`/`GITHUB_TOKEN`). Agents never fall back to the user's account; `git-hooks/credential.sh` has no user fallback for agents and `git-guardrails.mjs` denies `git -c credential.*`.
 - `bash-file-io.mjs`: denies shell file reads/edits (`cat`, `sed -i`, `echo >`, inline scripts) in favor of Read/Edit/Write.
 - `codegraph-first.mjs`: requires one CodeGraph query per session before grep/find in indexed repos.
 - `git-guardrails.mjs`: asks for confirmation before `reset --hard`, `clean -f`, `checkout .`/`restore .`, `switch --discard-changes`, `branch -D` and force push (`--force-with-lease` allowed).

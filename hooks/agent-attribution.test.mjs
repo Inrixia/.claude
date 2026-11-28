@@ -26,7 +26,7 @@ Object.assign(process.env, {
 	GH_AGENT_BOTS_DIR: join(root, "bots"),
 	AGENT_GH_CACHE_DIR: join(root, "cache"),
 });
-const { BOT_GH_CONFIG_DIR, checkGh, ensureToken, ghInvocations } = await import("./agent-gh-token.mjs");
+const { BOT_GH_CONFIG_DIR, checkGh, checkPersonalGh, ensureToken, ghInvocations } = await import("./agent-gh-token.mjs");
 
 const CLAUDE_TRAILER = "Co-authored-by: inrixia-claude[bot] <362196009+inrixia-claude[bot]@users.noreply.github.com>";
 const GEMINI_TRAILER = "Co-authored-by: inrixia-gemini[bot] <362196702+inrixia-gemini[bot]@users.noreply.github.com>";
@@ -157,10 +157,12 @@ try {
 	assert.match(await checkGh("gh -R o/r pr merge 1", "claude"), /merge/);
 	assert.match(await checkGh("gh api -X PUT repos/o/r/pulls/1/merge", "claude"), /merge/);
 	assert.match(await checkGh('bash -c "gh pr merge 1"', "claude"), /merge/);
-	assert.match(await checkGh('GH_CONFIG_DIR="$APPDATA/GitHub CLI" gh pr view 1', "claude"), /personal/);
-	assert.match(await checkGh('$env:GH_CONFIG_DIR="$env:APPDATA\\GitHub CLI"; gh pr view 1', "claude"), /personal/);
-	assert.match(await checkGh("unset GH_CONFIG_DIR && gh pr view 1", "claude"), /personal/);
-	assert.match(await checkGh("GH_TOKEN=x gh pr view 1", "claude"), /personal/);
+	assert.match(checkPersonalGh('GH_CONFIG_DIR="$APPDATA/GitHub CLI" gh pr view 1'), /personal/);
+	assert.match(checkPersonalGh('$env:GH_CONFIG_DIR="$env:APPDATA\\GitHub CLI"; gh pr view 1'), /personal/);
+	assert.match(checkPersonalGh("unset GH_CONFIG_DIR && gh pr view 1"), /personal/);
+	assert.match(checkPersonalGh("GH_TOKEN=x gh pr view 1"), /personal/);
+	assert.equal(checkPersonalGh('GH_CONFIG_DIR="C:/x/.cache/agent-gh/claude" gh pr view 1'), null);
+	assert.equal(checkPersonalGh("echo GH_TOKEN"), null);
 	assert.equal(await checkGh('$env:GH_CONFIG_DIR="C:\\Users\\me\\.cache\\agent-gh\\claude"; gh pr view 1', "claude"), null);
 
 	const geminiCmd = '$env:GH_CONFIG_DIR="C:\\x\\agent-gh\\gemini"; gh pr view 1';
@@ -228,9 +230,10 @@ try {
 	);
 
 	assert.match(credFill("protocol=https\nhost=github.com\n\n"), /^password=hpw$/m);
+	// The removed AGENT_GIT_AS_USER escape hatch no longer reaches the user's credentials
 	assert.match(
-		credFill("protocol=https\nhost=github.com\n\n", { CLAUDECODE: "1", AGENT_GIT_AS_USER: "1" }),
-		/^password=hpw$/m,
+		credFill("protocol=https\nhost=github.com\n\n", { CLAUDECODE: "1", AGENT_GIT_AS_USER: "1", AGENT_GH_CACHE_DIR: credCache }),
+		/^password=ghs_cached$/m,
 	);
 	assert.match(credFill("protocol=https\nhost=example.com\n\n", { CLAUDECODE: "1" }), /^password=hpw$/m);
 
