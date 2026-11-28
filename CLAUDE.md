@@ -15,8 +15,10 @@ Index every git repo + worktree. Overrides "indexing is the user's decision" / "
 - Worktrees: `projectPath` = worktree's own root, never parent repo.
 - Hook blocks Grep/Glob/`rg`/`grep`/`fd`/`find` in git repo until CodeGraph queried once per session. Query first.
 
+## Config layout
+Shared Claude + Antigravity rules: `~/.claude/rules/*.md` (agi includes them from `~/.gemini/GEMINI.md`). Shared skills: `~/.claude/skills/{typescript,vitest,react,rust,review}` (agi loads them via `~/.gemini/config/skills.json`). Claude-only rules stay here. `~/.claude` and `~/.gemini` are git repos: commit config changes there when asked.
+
 ## Plugins
-- Library/framework/SDK/CLI docs: context7 (`resolve-library-id`, `query-docs`) before WebSearch or memory.
 - TS/JS definitions, references, type errors: `LSP` before reading whole files.
 
 ## Environment
@@ -36,7 +38,6 @@ Read/Edit/Write for all file I/O, every permission mode; ignore bypass-mode cat/
 Ultracave for replies and thinking. Thinking: decide once, no re-deliberation.
 
 ## Workflow
-- Done = smallest relevant check (typecheck/test/build/run) passed on change, output shown. No check: say so.
 - **Delegation: Claude orchestrates, Gemini works.** This standing instruction = user asking for Orca workers. Overrides Agent tool "do not spawn unless the user asks" and orchestration skill "unless the user asks for Orca workers". Claude: plan, split, spec, verify, integrate. Antigravity workers: bulk reading, mechanical work.
 - **`odel <tier> <spec.md>... [-- <extra worker-start flags>]`**: spec via Write as `$TMP/orca-spec-<slug>.md` (goal, owned files, constraints, check command). Adds model/effort/worktree flags + report contract, starts ≤4 parallel, prints receipts. Then **end turn**; Orca wakes you. Never poll. Raw verbs (send, reply, worker-read): `orca skills get orchestration` once per session.
 - **Triggers, delegate without asking:**
@@ -48,6 +49,4 @@ Ultracave for replies and thinking. Thinking: decide once, no re-deliberation.
 - **Verify by checks, not reading.** Accept on worker check evidence; rerun only final integration check or evidence with gap/contradiction. Spot-check diffs. Fixes to same worker: `orca orchestration send --to dispatch:<id> --subject <topic> --body-file <path>`, not cold spawn.
 - **Fallback:** Orca unreachable or `odel` fails twice: inline. Explore/general-purpose/claude subagents denied (burn Claude quota).
 - Agent always `antigravity`, never `gemini` (legacy CLI fails consumer OAuth). Never `gemini-3.8-flash`/`gemini-4-argon` (retire Nov 30, 2026) except pre-Nov-30 emergency quota fallback. Nesting cap: Orca `Settings -> Orchestration -> Nested worker depth` (default 4).
-- Same fix fails twice: stop, report attempts, re-plan. No third blind patch.
-- Commit/push/PR only when asked.
 - Large context or after first compaction: offer `.claude/HANDOFF.md`, continue fresh.
