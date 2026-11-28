@@ -11,6 +11,7 @@
     "CLAUDE_CODE_DISABLE_CRON": "1",
     "CLAUDE_CODE_SUBAGENT_EFFORT": "low",
     "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES": "1",
+    "GH_CONFIG_DIR": "C:/Users/Inrixia/.cache/agent-gh/claude",
     "GIT_PAGER": "cat",
     "PAGER": "cat",
     "FORCE_COLOR": "0",
@@ -52,6 +53,7 @@
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Read(~/.gnupg/**)",
+      "Read(~/.config/gh-agent-bots/**)",
       "Read(./**/*.generated.*)",
       "Artifact",
       "NotebookEdit",
@@ -200,6 +202,12 @@
             "type": "command",
             "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/git-guardrails.mjs\"",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/agent-gh-token.mjs\" claude",
+            "timeout": 15
           }
         ]
       },
@@ -529,6 +537,7 @@
         "~/.ssh",
         "~/.aws",
         "~/.gnupg",
+        "~/.config/gh-agent-bots",
         "~/**/.env",
         "~/**/.env.*"
       ]

@@ -19,5 +19,6 @@
 
 ## Git
 - Commit, push, PR only when asked. A commit request is not a push request; never chain commit and push.
-- Match the repo's commit style (`git log --oneline -20`). Imperative subject <= 72 chars; body only for the why. One concern per commit. No AI attribution or Co-Authored-By trailers.
+- Match the repo's commit style (`git log --oneline -20`). Imperative subject <= 72 chars; body only for the why. One concern per commit. Never hand-write AI attribution or Co-Authored-By trailers: a git hook adds your bot's Co-authored-by trailer to commits you make.
+- `gh` and `git push`/`fetch` run as your GitHub App bot. On bot permission errors ("Resource not accessible by integration", 401/403/404), rerun that one command as the user (asked to approve): `gh` Bash `GH_CONFIG_DIR="$APPDATA/GitHub CLI" gh ...`, PowerShell `$o=$env:GH_CONFIG_DIR; $env:GH_CONFIG_DIR="$env:APPDATA\GitHub CLI"; gh ...; $env:GH_CONFIG_DIR=$o`; `git` Bash `AGENT_GIT_AS_USER=1 git push ...`, PowerShell `$env:AGENT_GIT_AS_USER=1; git push ...; Remove-Item Env:AGENT_GIT_AS_USER`.
 - No destructive git without an explicit ask: `reset --hard`, `clean -f`, `checkout .`/`restore .`, `branch -D`, force push. Prefer `stash`, new branches, `--force-with-lease` when asked to force.
