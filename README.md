@@ -6,8 +6,7 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 |------|---------|
 | `CLAUDE.md` | Claude-only global instructions (tooling, delegation, environment). |
 | `rules/core.md` | Shared core rules: scope, verification, root-cause fixing, git. Always loaded. |
-| `rules/typescript.md` | TypeScript house rules. Loaded when a `.ts`/`.tsx`/`.mts`/`.cts` file is read (`paths:` frontmatter). |
-| `skills/typescript` | Type design, errors/async, modules and packaging, runtime validation, tsconfig. |
+| `skills/typescript` | TypeScript house rules, type design, errors/async, modules and packaging, runtime validation, tsconfig. |
 | `skills/vitest` | Vitest (default JS/TS test runner): writing tests, mocking, config, Jest migration. |
 | `skills/react` | React components, hooks, effects, compiler-aware performance, forms, RSC, testing. |
 | `skills/rust` | Idiomatic Rust, errors, async, Cargo/lints, testing, unsafe/FFI. |
@@ -27,7 +26,7 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 
 `~/.gemini` (a separate repo) reuses this config so Claude and Antigravity workers follow the same rules:
 
-- `~/.gemini/GEMINI.md` includes `rules/core.md` and `rules/typescript.md`.
+- `~/.gemini/GEMINI.md` includes `rules/core.md`.
 - `~/.gemini/config/skills.json` loads the five skills above from `skills/`.
 - The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs`.
 
