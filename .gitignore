@@ -1,0 +1,25 @@
+# Allowlist: ignore everything, opt in only portable config.
+# Machine-local state (credentials, transcripts, history, caches, backups,
+# plugin installs, vendored skills) stays untracked.
+/*
+!/.gitignore
+!/README.md
+!/CLAUDE.md
+!/settings.json
+!/keybindings.json
+!/rules/
+!/hooks/
+!/agents/
+
+# Skills: only first-party skills. Vendored bundles (caveman, img, orca
+# symlinks, ...) are reinstalled by their own installers.
+!/skills/
+/skills/*
+!/skills/typescript/
+!/skills/vitest/
+!/skills/react/
+!/skills/rust/
+!/skills/review/
+
+*.bak
+*.bak.*

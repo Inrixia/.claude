@@ -1,0 +1,560 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "syncClaudeAiSkills": false,
+  "syncClaudeAiPlugins": false,
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8787/w/claude",
+    "_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL": "1",
+    "ENABLE_TOOL_SEARCH": "true",
+    "CLAUDE_CODE_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe",
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "0",
+    "CLAUDE_CODE_DISABLE_CRON": "1",
+    "CLAUDE_CODE_SUBAGENT_EFFORT": "low",
+    "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES": "1",
+    "GIT_PAGER": "cat",
+    "PAGER": "cat",
+    "FORCE_COLOR": "0",
+    "NO_COLOR": "1",
+    "NPM_CONFIG_PROGRESS": "false",
+    "PYTHONUTF8": "1",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION": "caveman-auto[1m]",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION_NAME": "Auto",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION": "Caveman pick model + effort each turn. Hard ask, big brain. Easy ask, save rocks.",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION_SUPPORTED_CAPABILITIES": "effort,max_effort,xhigh_effort,thinking,adaptive_thinking,interleaved_thinking",
+    "PONYTAIL_SUBAGENT_MATCHER": "^(general-purpose|claude)$",
+    "PONYTAIL_MAP": "0",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+  },
+  "includeGitInstructions": false,
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(pnpm run build *)",
+      "Bash(pnpm exec tsc *)",
+      "Bash(pnpm exec prettier *)",
+      "Bash(rg *)",
+      "Bash(fd *)",
+      "Bash(ast-grep *)",
+      "Bash(jq *)",
+      "mcp__codegraph__*",
+      "Bash(sg *)",
+      "Bash(codegraph *)",
+      "Bash(orca *)",
+      "Bash(orca.exe *)",
+      "mcp__plugin_context7_context7__*"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(./**/*.generated.*)",
+      "Artifact",
+      "NotebookEdit",
+      "ShareOnboardingGuide",
+      "Workflow",
+      "Edit(~/.claude.json)",
+      "Edit(./.claude/settings.json)",
+      "Agent(Explore)",
+      "Agent(general-purpose)",
+      "Agent(claude)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(rm *)",
+      "Bash(curl *)"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "caveman-auto[1m]",
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {
+    "dataviz": "off",
+    "claude-api": "off",
+    "claude-in-chrome": "off",
+    "schedule": "off",
+    "code-review": "user-invocable-only",
+    "update-config": "user-invocable-only",
+    "plugin-authoring": "user-invocable-only",
+    "keybindings-help": "user-invocable-only",
+    "fewer-permission-prompts": "user-invocable-only",
+    "init": "user-invocable-only",
+    "security-review": "user-invocable-only",
+    "caveman-help": "off",
+    "caveman-setup": "user-invocable-only",
+    "caveman-manage": "user-invocable-only",
+    "caveman-stats": "user-invocable-only",
+    "caveman-discover": "user-invocable-only",
+    "caveman-learn": "user-invocable-only",
+    "caveman-optimize": "user-invocable-only",
+    "lean-build": "user-invocable-only",
+    "surgical-patch": "user-invocable-only",
+    "safe-refactor": "user-invocable-only",
+    "verify-and-stop": "user-invocable-only",
+    "investigate-first": "user-invocable-only",
+    "migration": "user-invocable-only",
+    "caveman-cloud": "user-invocable-only",
+    "caveman-evidence-review": "user-invocable-only",
+    "caveman-commit": "user-invocable-only",
+    "caveman-compress": "user-invocable-only",
+    "caveman-review": "user-invocable-only",
+    "caveman-explore": "user-invocable-only",
+    "orca-computer-use": "user-invocable-only",
+    "simplify": "user-invocable-only",
+    "run": "user-invocable-only",
+    "cavecrew": "user-invocable-only",
+    "megacave": "user-invocable-only",
+    "img": "user-invocable-only",
+    "img-heic": "user-invocable-only",
+    "img-jpg": "user-invocable-only",
+    "img-lossless": "user-invocable-only",
+    "img-png": "user-invocable-only",
+    "img-zip": "user-invocable-only"
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "codegraph.cmd prompt-hook"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Delegate? >3 unknown files, >200 lines output, web/docs, dep audit, edits >2 files: odel scout. 2+ independent slices: odel build. Then end turn.'",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:\\Users\\Inrixia\\.local\\share\\caveman-blocks\\bin\\caveman-blocks.exe' hook --harness claude",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/caveman.CMD' shrink-hook",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^(Grep|Glob|Bash|mcp__codegraph__.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/codegraph-first.mjs",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/bash-file-io.mjs",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"ULTRACAVE ACTIVE for whole session:\"; sed \"1,/^---$/d\" C:/Users/Inrixia/.claude/skills/ultracave/SKILL.md",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/codegraph-first.mjs",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^(mcp__codegraph__.*|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/codegraph-first.mjs",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/prettier-format.mjs",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "TeammateIdle": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Elicitation": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "ElicitationResult": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "enableArtifact": false,
+  "enableWorkflows": false,
+  "enabledPlugins": {
+    "gitkraken-hooks@gitkraken": false,
+    "typescript-lsp@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "context7@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "gitkraken": {
+      "source": {
+        "source": "directory",
+        "path": "C:\\Users\\Inrixia\\.claude\\plugins\\marketplaces\\gitkraken"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "curl-md": {
+      "source": {
+        "source": "github",
+        "repo": "wevm/curl.md"
+      }
+    }
+  },
+  "sandbox": {
+    "enabled": false,
+    "failIfUnavailable": true,
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "crates.io"
+      ]
+    },
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/**/.env",
+        "~/**/.env.*"
+      ]
+    }
+  },
+  "promptCacheTtl": "1h",
+  "modelSettings": {
+    "caveman-auto": {
+      "effortLevel": "low"
+    }
+  },
+  "autoCompactWindow": 200000,
+  "awaySummaryEnabled": false,
+  "pluginConfigs": {
+    "ponytail@ponytail": {
+      "options": {
+        "ledger": true,
+        "sendNames": true
+      }
+    }
+  },
+  "autoUpdatesChannel": "latest",
+  "theme": "auto",
+  "autoContinueAtUsageLimit": false,
+  "statusLine": {
+    "type": "command",
+    "command": "C:/Users/Inrixia/.orca/agent-hooks/claude-statusline.cmd"
+  }
+}
