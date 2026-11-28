@@ -20,6 +20,8 @@
 !/skills/react/
 !/skills/rust/
 !/skills/review/
+!/skills/code-design/
+!/skills/agents-bootstrap/
 
 *.bak
 *.bak.*

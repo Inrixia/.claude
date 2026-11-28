@@ -11,6 +11,8 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 | `skills/react` | React components, hooks, effects, compiler-aware performance, forms, RSC, testing. |
 | `skills/rust` | Idiomatic Rust, errors, async, Cargo/lints, testing, unsafe/FFI. |
 | `skills/review` | Code review, verifying findings, debugging and fixing at the root cause. |
+| `skills/code-design` | Language-agnostic code design and smells: reuse, ownership, construction, errors, layout, naming. |
+| `skills/agents-bootstrap` | Sets up or audits a repo's `AGENTS.md` and vendored skills (`.agents/update-skills.mjs`). |
 | `hooks/` | PreToolUse/PostToolUse hooks. Each `*.test.mjs` runs with `node <file>`. |
 | `agents/` | Subagent definitions. |
 | `settings.json`, `keybindings.json` | Claude Code settings (permissions, hooks, skill overrides). |
@@ -27,7 +29,9 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 `~/.gemini` (a separate repo) reuses this config so Claude and Antigravity workers follow the same rules:
 
 - `~/.gemini/GEMINI.md` includes `rules/core.md`.
-- `~/.gemini/config/skills.json` loads the five skills above from `skills/`.
+- `~/.gemini/config/skills.json` loads the skills above from `skills/`.
+
+Repos vendor skills from this repo into `.agents/skills/` with `.agents/update-skills.mjs` (list in `package.json` `agentSkills`); `skills/agents-bootstrap` sets that up. Generic guidance goes in a skill here, not in each repo's `AGENTS.md`.
 - The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs`.
 
 Edit shared rules and skills here only.
