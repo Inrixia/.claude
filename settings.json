@@ -84,7 +84,6 @@
     "fewer-permission-prompts": "user-invocable-only",
     "init": "user-invocable-only",
     "security-review": "user-invocable-only",
-    "caveman-help": "off",
     "caveman-setup": "user-invocable-only",
     "caveman-manage": "user-invocable-only",
     "caveman-stats": "user-invocable-only",
