@@ -3,14 +3,14 @@
 // branch -D, and force push (--force-with-lease / --force-if-includes stay allowed).
 // Handles `git -C <dir>` and other global options, env prefixes, compound commands, quoting and
 // `sh -c "..."`. Heredoc bodies (commit messages) are ignored.
-// Also imported by ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs (single source).
+// Also imported by hooks/agent-gh-token.mjs (commands) and ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs.
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
 const SEPARATORS = new Set([";", "&", "|", "\n", "(", ")", "`"]);
 // Global options that take a separate value: `git -C dir`, `git -c k=v`, `git --git-dir dir`.
 const GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
 
 /** Split a shell command into simple-command word lists, honoring quotes and escapes. */
-function commands(cmd) {
+export function commands(cmd) {
 	const out = [];
 	let words = [];
 	let word = "";
@@ -62,7 +62,11 @@ const touchesAll = (paths) => paths.some((p) => p === "." || p === ":/" || p ===
 /** Return a reason string when the git invocation is destructive, else null. */
 function checkGit(args) {
 	let i = 0;
-	while (i < args.length && args[i].startsWith("-")) i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1;
+	while (i < args.length && args[i].startsWith("-")) {
+		const cfg = args[i] === "-c" ? args[i + 1] : args[i].startsWith("-c") ? args[i].slice(2) : "";
+		if (cfg?.startsWith("credential.")) return "git -c credential.* overrides the bot credential helper";
+		i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1;
+	}
 	const sub = args[i];
 	const rest = args.slice(i + 1);
 	const afterDashes = rest.includes("--") ? rest.slice(rest.indexOf("--") + 1) : [];
@@ -102,6 +106,7 @@ function checkGit(args) {
 }
 
 export function check(cmd) {
+	if (/\bAGENT_GIT_AS_USER\b/.test(cmd)) return "Runs git as your personal account (bot fallback).";
 	for (const words of commands(cmd)) {
 		for (let i = 0; i < words.length; i++) {
 			if (isShell(words[i]) && words[i + 1] === "-c" && words[i + 2]) {

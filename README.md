@@ -14,11 +14,31 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 | `skills/code-design` | Language-agnostic code design and smells: reuse, ownership, construction, errors, layout, naming. |
 | `skills/agents-bootstrap` | Sets up or audits a repo's `AGENTS.md` and vendored skills (`.agents/update-skills.mjs`). |
 | `hooks/` | PreToolUse/PostToolUse hooks. Each `*.test.mjs` runs with `node <file>`. |
+| `git-hooks/agent-trailers.sh` | Global git config hook: adds the agent's bot trailer to commits made from an agent shell (`CLAUDECODE`/`ANTIGRAVITY_AGENT`). |
+| `git-hooks/credential.sh` | Global git credential helper: authenticates agent HTTPS `github.com` pushes/fetches as the bot; passes humans and other hosts through to GCM. |
+| `hooks/agent-gh-token.mjs` | Keeps a GitHub App installation token in the agent's `GH_CONFIG_DIR` so `gh` and `git` act as the bot. |
+| `hooks/setup-gh-apps.mjs` | Syncs the bot GitHub Apps' metadata and installation IDs into `config.json`. Secrets live in `~/.config/gh-agent-bots`. |
 | `agents/` | Subagent definitions. |
 | `settings.json`, `keybindings.json` | Claude Code settings (permissions, hooks, skill overrides). |
 
+Bot attribution setup (git config hooks, tested on 2.56; they run before any repo hook, husky included):
+
+```sh
+git config --global hook.agent-trailers.command 'sh "$HOME/.claude/git-hooks/agent-trailers.sh"'
+git config --global --add hook.agent-trailers.event prepare-commit-msg
+git config --global credential.helper ''
+git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/credential.sh"'
+```
+
+### Create the Apps
+
+1. Create two private GitHub Apps manually (e.g. `Inrixia Claude`, `Inrixia Gemini`), with webhooks inactive.
+2. Permissions: `contents` write, `pull_requests` write, `issues` write, `metadata` read, `checks` read, `statuses` read, `actions` read. Optional: `workflows` write (needed to push `.github/workflows` changes as the bot).
+3. Generate a private key for each App and save it as `~/.config/gh-agent-bots/<agent>.pem` (`claude.pem`, `gemini.pem`), save `{"bots":{"claude":{"appId":...},"gemini":{"appId":...}}}` to `~/.config/gh-agent-bots/config.json`, install both Apps on your repos, then run `node ~/.claude/hooks/setup-gh-apps.mjs`.
+
 ## Hooks
 
+- `agent-gh-token.mjs`: refreshes the agent's GitHub App token in `GH_CONFIG_DIR` and asks before `gh pr merge` or personal-account fallbacks.
 - `bash-file-io.mjs`: denies shell file reads/edits (`cat`, `sed -i`, `echo >`, inline scripts) in favor of Read/Edit/Write.
 - `codegraph-first.mjs`: requires one CodeGraph query per session before grep/find in indexed repos.
 - `git-guardrails.mjs`: asks for confirmation before `reset --hard`, `clean -f`, `checkout .`/`restore .`, `switch --discard-changes`, `branch -D` and force push (`--force-with-lease` allowed).
@@ -30,8 +50,8 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 
 - `~/.gemini/GEMINI.md` includes `rules/core.md`.
 - `~/.gemini/config/skills.json` loads the skills above from `skills/`.
+- The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs` and `hooks/agent-gh-token.mjs`.
 
 Repos vendor skills from this repo into `.agents/skills/` with `.agents/update-skills.mjs` (list in `package.json` `agentSkills`); `skills/agents-bootstrap` sets that up. Generic guidance goes in a skill here, not in each repo's `AGENTS.md`.
-- The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs`.
 
 Edit shared rules and skills here only.

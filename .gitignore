@@ -10,6 +10,7 @@
 !/rules/
 !/hooks/
 !/agents/
+!/git-hooks/
 
 # Skills: only first-party skills. Vendored bundles (caveman, img, orca
 # symlinks, ...) are reinstalled by their own installers.
