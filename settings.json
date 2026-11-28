@@ -133,7 +133,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -142,7 +142,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10,
             "async": true
           }
@@ -155,7 +155,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:\\Users\\Inrixia\\.local\\share\\caveman-blocks\\bin\\caveman-blocks.exe' hook --harness claude",
+            "command": "\"$HOME/.local/share/caveman-blocks/bin/caveman-blocks.exe\" hook --harness claude",
             "timeout": 5
           }
         ]
@@ -164,7 +164,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -183,7 +183,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/codegraph-first.mjs",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/codegraph-first.mjs\"",
             "timeout": 120
           }
         ]
@@ -193,12 +193,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/bash-file-io.mjs",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/bash-file-io.mjs\"",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/git-guardrails.mjs",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/git-guardrails.mjs\"",
             "timeout": 5
           }
         ]
@@ -208,7 +208,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -219,7 +219,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -228,7 +228,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"ULTRACAVE ACTIVE for whole session:\"; sed \"1,/^---$/d\" C:/Users/Inrixia/.claude/skills/ultracave/SKILL.md",
+            "command": "echo \"ULTRACAVE ACTIVE for whole session:\"; sed \"1,/^---$/d\" \"$HOME/.claude/skills/ultracave/SKILL.md\"",
             "timeout": 5
           }
         ]
@@ -237,7 +237,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/codegraph-first.mjs",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/codegraph-first.mjs\"",
             "timeout": 10
           }
         ]
@@ -246,7 +246,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -257,7 +257,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -267,7 +267,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/codegraph-first.mjs",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/codegraph-first.mjs\"",
             "timeout": 5
           }
         ]
@@ -277,7 +277,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/prettier-format.mjs",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/prettier-format.mjs\"",
             "timeout": 20
           }
         ]
@@ -287,7 +287,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -298,7 +298,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -308,7 +308,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -319,7 +319,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -330,7 +330,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -339,7 +339,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -350,7 +350,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -359,7 +359,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -370,7 +370,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -379,7 +379,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -390,7 +390,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:/Users/Inrixia/.caveman/bin/caveman-proxy.exe' native-hook claude --adapter 'C:/Users/Inrixia/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js' --node 'C:/Program Files/nodejs/node.EXE'",
+            "command": "\"$HOME/.caveman/bin/caveman-proxy.exe\" native-hook claude --adapter \"$HOME/AppData/Roaming/nvm/v26.7.0/node_modules/@caveman-ai/cli/dist/native-hook-fast.js\" --node 'C:/Program Files/nodejs/node.EXE'",
             "timeout": 30
           }
         ]
@@ -399,7 +399,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -410,7 +410,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -421,7 +421,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -433,7 +433,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -444,7 +444,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -456,7 +456,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -468,7 +468,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -479,7 +479,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Inrixia/.orca/agent-hooks/orca-agent-hook.exe claude",
+            "command": "\"$HOME/.orca/agent-hooks/orca-agent-hook.exe\" claude",
             "timeout": 10
           }
         ]
@@ -555,6 +555,6 @@
   "autoContinueAtUsageLimit": false,
   "statusLine": {
     "type": "command",
-    "command": "C:/Users/Inrixia/.orca/agent-hooks/claude-statusline.cmd"
+    "command": "\"$HOME/.orca/agent-hooks/claude-statusline.cmd\""
   }
 }
