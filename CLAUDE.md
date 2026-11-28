@@ -16,7 +16,7 @@ Index every git repo + worktree. Overrides "indexing is the user's decision" / "
 - Hook blocks Grep/Glob/`rg`/`grep`/`fd`/`find` in git repo until CodeGraph queried once per session. Query first.
 
 ## Config layout
-Shared Claude + Antigravity rules: `~/.claude/rules/*.md` (agi includes them from `~/.gemini/GEMINI.md`). Shared skills: `~/.claude/skills/{typescript,vitest,react,rust,review}` (agi loads them via `~/.gemini/config/skills.json`). Claude-only rules stay here. `~/.claude` and `~/.gemini` are git repos: commit config changes there when asked.
+Shared Claude + Antigravity rules: `~/.claude/rules/*.md` (agi includes them from `~/.gemini/GEMINI.md`). Shared skills: `~/.claude/skills/{typescript,vitest,react,rust,review,code-design,agents-bootstrap}` (agi loads them via `~/.gemini/config/skills.json`; repos vendor them into `.agents/skills/`, set up by `agents-bootstrap`). Generic guidance goes in a shared skill, not a repo's `AGENTS.md`. Claude-only rules stay here. `~/.claude` and `~/.gemini` are git repos: commit config changes there when asked.
 
 ## Plugins
 - TS/JS definitions, references, type errors: `LSP` before reading whole files.
