@@ -1,0 +1,134 @@
+// PreToolUse(Bash) guard: destructive git needs explicit user confirmation ("ask").
+// Covers reset --hard, clean -f, checkout/restore of the working tree, switch --discard-changes,
+// branch -D, and force push (--force-with-lease / --force-if-includes stay allowed).
+// Handles `git -C <dir>` and other global options, env prefixes, compound commands, quoting and
+// `sh -c "..."`. Heredoc bodies (commit messages) are ignored.
+// Also imported by ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs (single source).
+import { pathToFileURL } from "node:url";
+
+const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
+const SEPARATORS = new Set([";", "&", "|", "\n", "(", ")", "`"]);
+// Global options that take a separate value: `git -C dir`, `git -c k=v`, `git --git-dir dir`.
+const GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
+
+/** Split a shell command into simple-command word lists, honoring quotes and escapes. */
+function commands(cmd) {
+	const out = [];
+	let words = [];
+	let word = "";
+	let inWord = false;
+	let quote = "";
+	const endWord = () => {
+		if (inWord) words.push(word);
+		word = "";
+		inWord = false;
+	};
+	const endCommand = () => {
+		endWord();
+		if (words.length) out.push(words);
+		words = [];
+	};
+	const src = cmd.replace(HEREDOC, "<<$2$3");
+	for (let i = 0; i < src.length; i++) {
+		const ch = src[i];
+		if (quote) {
+			if (ch === quote) quote = "";
+			else if (ch === "\\" && quote === '"' && i + 1 < src.length) word += src[++i];
+			else word += ch;
+		} else if (ch === "'" || ch === '"') {
+			quote = ch;
+			inWord = true;
+		} else if (ch === "\\" && i + 1 < src.length) {
+			const next = src[++i];
+			if (next !== "\n") {
+				word += next;
+				inWord = true;
+			}
+		} else if (SEPARATORS.has(ch)) endCommand();
+		else if (/\s/.test(ch)) endWord();
+		else {
+			word += ch;
+			inWord = true;
+		}
+	}
+	endCommand();
+	return out;
+}
+
+const isGit = (w) => /(^|[\\/])git(\.exe)?$/i.test(w);
+const isShell = (w) => /(^|[\\/])(ba|z|da)?sh(\.exe)?$/i.test(w);
+// Short-flag cluster containing a letter, e.g. `-fd` has `f`.
+const shortHas = (a, letter) => /^-[a-zA-Z]+$/.test(a) && a.includes(letter);
+const touchesAll = (paths) => paths.some((p) => p === "." || p === ":/" || p === "*" || p === ":(top)");
+
+/** Return a reason string when the git invocation is destructive, else null. */
+function checkGit(args) {
+	let i = 0;
+	while (i < args.length && args[i].startsWith("-")) i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1;
+	const sub = args[i];
+	const rest = args.slice(i + 1);
+	const afterDashes = rest.includes("--") ? rest.slice(rest.indexOf("--") + 1) : [];
+	const has = (...flags) => rest.some((a) => flags.includes(a));
+
+	switch (sub) {
+		case "reset":
+			return has("--hard") ? "git reset --hard discards uncommitted changes" : null;
+		case "clean": {
+			const force = rest.some((a) => a === "--force" || shortHas(a, "f"));
+			const dryRun = rest.some((a) => a === "--dry-run" || shortHas(a, "n"));
+			return force && !dryRun ? "git clean -f deletes untracked files" : null;
+		}
+		case "checkout":
+			if (rest.some((a) => a === "--force" || shortHas(a, "f"))) return "git checkout --force discards local changes";
+			return touchesAll(rest) || touchesAll(afterDashes) ? "git checkout . discards working tree changes" : null;
+		case "restore": {
+			const staged = has("--staged", "-S") || rest.some((a) => shortHas(a, "S"));
+			const worktree = has("--worktree", "-W") || rest.some((a) => shortHas(a, "W"));
+			if (staged && !worktree) return null; // only unstages
+			return touchesAll(rest) ? "git restore . discards working tree changes" : null;
+		}
+		case "switch":
+			return has("--discard-changes", "--force", "-f") ? "git switch --discard-changes discards local changes" : null;
+		case "branch": {
+			const del = rest.some((a) => a === "--delete" || shortHas(a, "d") || shortHas(a, "D"));
+			const force = rest.some((a) => a === "--force" || shortHas(a, "D") || shortHas(a, "f"));
+			return del && force ? "git branch -D force-deletes a branch" : null;
+		}
+		case "push": {
+			const force = rest.some((a) => a === "--force" || shortHas(a, "f") || (/^\+/.test(a) && a.length > 1));
+			return force ? "git push --force rewrites remote history (use --force-with-lease)" : null;
+		}
+		default:
+			return null;
+	}
+}
+
+export function check(cmd) {
+	for (const words of commands(cmd)) {
+		for (let i = 0; i < words.length; i++) {
+			if (isShell(words[i]) && words[i + 1] === "-c" && words[i + 2]) {
+				const inner = check(words[i + 2]);
+				if (inner) return inner;
+			}
+			if (isGit(words[i])) {
+				const reason = checkGit(words.slice(i + 1));
+				if (reason)
+					return `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`;
+				break;
+			}
+		}
+	}
+	return null;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+	let raw = "";
+	for await (const chunk of process.stdin) raw += chunk;
+	const reason = check(JSON.parse(raw).tool_input?.command ?? "");
+	if (reason)
+		console.log(
+			JSON.stringify({
+				hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason },
+			}),
+		);
+}

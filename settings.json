@@ -196,6 +196,11 @@
             "type": "command",
             "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/bash-file-io.mjs",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' C:/Users/Inrixia/.claude/hooks/git-guardrails.mjs",
+            "timeout": 5
           }
         ]
       },
