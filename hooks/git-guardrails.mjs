@@ -1,6 +1,7 @@
 // PreToolUse(Bash) guard: destructive git needs explicit user confirmation ("ask").
 // Covers reset --hard, clean -f, checkout/restore of the working tree, switch --discard-changes,
 // branch -D, and force push (--force-with-lease / --force-if-includes stay allowed).
+// Denies (never asks) `git -c credential.*`, which would swap the bot's credentials for the user's.
 // Handles `git -C <dir>` and other global options, env prefixes, compound commands, quoting and
 // `sh -c "..."`. Heredoc bodies (commit messages) are ignored.
 // Also imported by hooks/agent-gh-token.mjs (commands) and ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs.
@@ -62,11 +63,7 @@ const touchesAll = (paths) => paths.some((p) => p === "." || p === ":/" || p ===
 /** Return a reason string when the git invocation is destructive, else null. */
 function checkGit(args) {
 	let i = 0;
-	while (i < args.length && args[i].startsWith("-")) {
-		const cfg = args[i] === "-c" ? args[i + 1] : args[i].startsWith("-c") ? args[i].slice(2) : "";
-		if (cfg?.startsWith("credential.")) return "git -c credential.* overrides the bot credential helper";
-		i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1;
-	}
+	while (i < args.length && args[i].startsWith("-")) i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1;
 	const sub = args[i];
 	const rest = args.slice(i + 1);
 	const afterDashes = rest.includes("--") ? rest.slice(rest.indexOf("--") + 1) : [];
@@ -105,18 +102,17 @@ function checkGit(args) {
 	}
 }
 
-export function check(cmd) {
-	if (/\bAGENT_GIT_AS_USER\b/.test(cmd)) return "Runs git as your personal account (bot fallback).";
+/** Run fn on the args of each git invocation in cmd (including inside `sh -c`); return its first non-null result. */
+function eachGit(cmd, fn) {
 	for (const words of commands(cmd)) {
 		for (let i = 0; i < words.length; i++) {
 			if (isShell(words[i]) && words[i + 1] === "-c" && words[i + 2]) {
-				const inner = check(words[i + 2]);
+				const inner = eachGit(words[i + 2], fn);
 				if (inner) return inner;
 			}
 			if (isGit(words[i])) {
-				const reason = checkGit(words.slice(i + 1));
-				if (reason)
-					return `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`;
+				const result = fn(words.slice(i + 1));
+				if (result) return result;
 				break;
 			}
 		}
@@ -124,14 +120,44 @@ export function check(cmd) {
 	return null;
 }
 
+/** True when the global options set credential.* (`-c credential.x=`, `-ccredential.x=`, `--config-env credential.x=ENV`). */
+function overridesCredentials(args) {
+	for (let i = 0; i < args.length && args[i].startsWith("-"); i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1) {
+		const cfg =
+			args[i] === "-c" || args[i] === "--config-env" ? args[i + 1] : args[i].startsWith("-c") ? args[i].slice(2) : "";
+		if (cfg?.startsWith("credential.")) return true;
+	}
+	return false;
+}
+
+/** Deny reason when cmd swaps the bot's git credentials for the user's, else null. */
+export function checkPersonalGit(cmd) {
+	return eachGit(cmd, (args) =>
+		overridesCredentials(args)
+			? "git -c credential.* swaps the bot's credentials for the user's. Agents never act as the user's account: stop and report the missing bot permission."
+			: null,
+	);
+}
+
+export function check(cmd) {
+	return eachGit(cmd, (args) => {
+		const reason = checkGit(args);
+		return reason
+			? `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`
+			: null;
+	});
+}
+
 if (import.meta.main) {
 	let raw = "";
 	for await (const chunk of process.stdin) raw += chunk;
-	const reason = check(JSON.parse(raw).tool_input?.command ?? "");
+	const cmd = JSON.parse(raw).tool_input?.command ?? "";
+	const denied = checkPersonalGit(cmd);
+	const reason = denied ?? check(cmd);
 	if (reason)
 		console.log(
 			JSON.stringify({
-				hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason },
+				hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: denied ? "deny" : "ask", permissionDecisionReason: reason },
 			}),
 		);
 }

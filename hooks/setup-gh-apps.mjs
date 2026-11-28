@@ -23,6 +23,18 @@ const gh = async (path, jwt) => {
 	return res.json();
 };
 
+// Keep in sync with README "Create the Apps". workflows: pushes and merges touching .github/workflows are refused without it.
+const REQUIRED_PERMISSIONS = {
+	contents: "write",
+	pull_requests: "write",
+	issues: "write",
+	workflows: "write",
+	metadata: "read",
+	checks: "read",
+	statuses: "read",
+	actions: "read",
+};
+
 const dir = getBotsDir();
 lockDownBotsDir(dir);
 const cfgPath = join(dir, "config.json");
@@ -39,6 +51,13 @@ for (const agent of ["claude", "gemini"]) {
 	const { name, slug } = await gh("/app", jwt);
 	const { id: botId } = await gh(`/users/${encodeURIComponent(`${slug}[bot]`)}`);
 	const [inst] = await gh("/app/installations", jwt);
+	const missing = Object.entries(REQUIRED_PERMISSIONS).filter(
+		([perm, level]) => inst?.permissions?.[perm] !== level && inst?.permissions?.[perm] !== "write",
+	);
+	if (missing.length) {
+		console.warn(`[${agent}] installation lacks: ${missing.map(([p, l]) => `${p}:${l}`).join(", ")} (update the App, then accept on the installation)`);
+		process.exitCode = 1;
+	}
 	bots[agent] = { ...bot, name, slug, botId, pemFile, installationId: inst?.id };
 	console.log(`Co-authored-by: ${slug}[bot] <${botId}+${slug}[bot]@users.noreply.github.com>`);
 }

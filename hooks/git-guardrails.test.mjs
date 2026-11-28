@@ -1,6 +1,6 @@
 // Run: node ~/.claude/hooks/git-guardrails.test.mjs
 import assert from "node:assert/strict";
-import { check } from "./git-guardrails.mjs";
+import { check, checkPersonalGit } from "./git-guardrails.mjs";
 
 const ask = [
 	"git reset --hard",
@@ -34,9 +34,6 @@ const ask = [
 	"git push -uf origin main",
 	"git push origin +main",
 	"git push origin +HEAD:main",
-	"AGENT_GIT_AS_USER=1 git push",
-	"$env:AGENT_GIT_AS_USER=1; git fetch",
-	"git -c credential.helper= push",
 	'bash -c "git reset --hard"',
 	"sh -c 'git push --force'",
 	"echo $(git reset --hard)",
@@ -76,6 +73,24 @@ const allow = [
 	"rg -n 'git reset --hard' docs",
 ];
 
+const deny = [
+	"git -c credential.helper= push",
+	'git -c "credential.helper=manager" push',
+	"git -ccredential.helper= push",
+	"git --config-env credential.helper=HELPER push",
+	"cd repo && git -C x -c credential.helper= fetch",
+	"sh -c 'git -c credential.helper= fetch'",
+];
+const notDenied = [
+	"git push",
+	"git -c user.name=x commit",
+	'git commit -m "Deny git -c credential.* overrides"',
+	"git commit -F - <<'EOF'\ngit -c credential.helper= push\nEOF",
+	"rg -n 'git -c credential.' hooks",
+];
+
 for (const cmd of ask) assert.ok(check(cmd), `expected ask: ${cmd}`);
 for (const cmd of allow) assert.equal(check(cmd), null, `expected allow: ${cmd}`);
-console.log(`ok ${ask.length + allow.length} cases`);
+for (const cmd of deny) assert.ok(checkPersonalGit(cmd), `expected deny: ${cmd}`);
+for (const cmd of [...allow, ...notDenied]) assert.equal(checkPersonalGit(cmd), null, `expected no deny: ${cmd}`);
+console.log(`ok ${ask.length + allow.length + deny.length} cases`);

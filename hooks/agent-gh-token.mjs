@@ -3,7 +3,7 @@
 // ghConfigDir(agent)/hosts.yml (atomic write; Claude: settings.json env + PreToolUse Bash if="Bash(gh *)";
 // Antigravity: pre-tool hook imports checkGh/ghInvocations/BOT_GH_CONFIG_DIR and sets GH_CONFIG_DIR inline;
 // `credential <agent>` CLI prints git credential fill lines for git-hooks/credential.sh).
-// Parses gh invocations via git-guardrails.mjs commands() and asks on merge or personal-account fallback.
+// Parses gh invocations via git-guardrails.mjs commands(); asks on merge, denies personal-account auth.
 // PEMs and config.json stay in ~/.config/gh-agent-bots, which only hook processes read.
 import { createSign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -97,17 +97,21 @@ const isMerge = (args) => {
 	return args.includes("api") && args.some((a) => /\/pulls\/\d+\/merge$/.test(a));
 };
 
+/** Deny reason when cmd runs gh with any auth other than the bot's, else null. */
+export function checkPersonalGh(cmd) {
+	return ghInvocations(cmd).length && PERSONAL_AUTH.test(cmd)
+		? "Runs gh as the user's personal account. Agents never act as the user's account: stop and report the missing bot permission."
+		: null;
+}
+
 /** Refreshes the bot token before gh runs. Returns a reason when the user must confirm, else null. */
 export async function checkGh(cmd, agent) {
 	const invocations = ghInvocations(cmd);
 	if (!invocations.length) return null;
-	if (PERSONAL_AUTH.test(cmd)) {
-		return "Runs gh as your personal account (bot fallback).";
-	}
 	try {
 		await ensureToken(agent);
 	} catch (err) {
-		// gh then fails auth and the agent falls back to the personal account, which asks.
+		// gh then fails auth; checkPersonalGh denies any personal-account retry.
 		console.error(`agent-gh-token: ${err.message}`);
 	}
 	if (invocations.some(isMerge)) return "Confirm gh pr merge.";
@@ -129,11 +133,14 @@ if (import.meta.main) {
 	} else {
 		let raw = "";
 		for await (const chunk of process.stdin) raw += chunk;
-		const reason = await checkGh(JSON.parse(raw || "{}").tool_input?.command ?? "", process.argv[2]);
+		const cmd = JSON.parse(raw || "{}").tool_input?.command ?? "";
+		const denied = checkPersonalGh(cmd);
+		const reason = denied ?? (await checkGh(cmd, process.argv[2]));
 		if (reason) {
+			const permissionDecision = denied ? "deny" : "ask";
 			console.log(
 				JSON.stringify({
-					hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason },
+					hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason: reason },
 				}),
 			);
 		}

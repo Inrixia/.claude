@@ -1,7 +1,7 @@
 #!/bin/sh
 # Routes agent git HTTPS github.com credentials to the bot; AGENT_CRED_FALLBACK is a test seam only.
+# Agents never get the user's github.com credentials: on a bot permission error they stop and report.
 fallback() { if [ -n "$AGENT_CRED_FALLBACK" ]; then exec "$AGENT_CRED_FALLBACK" "$@"; else exec git credential-manager "$@"; fi; }
-[ -n "$AGENT_GIT_AS_USER" ] && fallback "$@"
 if [ -n "$CLAUDECODE" ]; then agent=claude
 elif [ -n "$ANTIGRAVITY_AGENT" ]; then agent=gemini
 else fallback "$@"
