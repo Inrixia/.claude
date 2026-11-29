@@ -15,6 +15,8 @@ How code is reviewed. Apply to new code and to code you touch. The repo's `AGENT
 - Classes keyed by identity (url, path, id): `static from(...)` with a private constructor, instances cached in a static map named for what it holds (`Apple.apples`). Same key, same instance.
 - Constructors validate: throw on state that should not exist.
 - A function that fails throws; one whose value is known to be absent returns `undefined`/`None`. No `{ ok, error }` bags: errors propagate until something can handle them.
+- Error messages name the operation and the input (`` `load config ${path}` ``), never "Something went wrong" or "An error occurred".
+- Validate once, at the trust boundary. Inward code trusts the types and does not re-check.
 - Public state beats accessor ceremony. Pass a value once; if the callee already holds it, read it from there.
 - Cache a derived value only when the cost is real.
 - Inline a function called once, unless that bloats the file. Extract only what is large or generic enough to reuse: `Class.stepName.ts` beside the class, `stepName.ts` for a standalone helper.
@@ -26,14 +28,25 @@ How code is reviewed. Apply to new code and to code you touch. The repo's `AGENT
 
 - A third copy of the same logic: extract it into the owning layer and call it from every site.
 - An export nobody imports; a wrapper that only forwards arguments.
+- An interface, trait or abstract base with one implementation, or a factory with one product, unless it is a published boundary or a test seam.
+- Guards for states the types or an earlier check rule out: re-validating validated data, `try` around code that cannot throw, `x !== null && x !== undefined && x !== ""` chains, handling for scenarios nobody asked for.
 - A raw platform API where a repo helper exists.
 - Type escape hatches covering a mismatch (`any`, `as`, `unwrap` on input that can fail), unused parameters, dead or commented-out code, a `TODO` with no issue.
 - A `catch` that loses an error by accident. Turning an error into `undefined` on purpose is fine.
 - Listeners, timers, subscriptions or handles with no cleanup path.
-- Comments that narrate the code. Say why.
+- Comments that narrate the code. A comment is one line: the non-obvious constraint and its reason. Multi-line only for invariants, safety or protocol behavior.
+- Comments that describe the change rather than the code ("now uses", "new helper", "previously", "fixed"). History belongs in the commit.
+- Comments vouching for the code ("tested", "verified", "works now") or dating a claim. Point at the test or issue, or delete it. A date stays only as a live constraint: an expiry, a spec or protocol version.
+- Doc comments that restate the name or the types. Document only what the signature cannot say: units, invariants, what it throws, side effects.
+- Numbers in comments that are neither a code constraint nor a measurement with its source (`~45ms faster`).
 
 ## Names and tests
 
 - Names say what a thing is for.
 - Uncertain input is `unknown`, then narrowed.
 - Fixes and features come with a test. A test's name is the bug it prevents.
+- No tests for states the types rule out or for a dependency's own behavior.
+
+## Before reporting done
+
+Read your own diff as a reviewer against this skill and the language skill: every comment, guard, export and new file must earn its place.

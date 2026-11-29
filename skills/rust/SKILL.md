@@ -17,6 +17,7 @@ Verified against Rust 1.100 (2026-11), edition 2024, thiserror 2.x, anyhow 1.x, 
 - Use concrete types until a second implementation justifies generics or traits; never implement `Deref` to fake inheritance.
 - Never block async runtime threads: move blocking I/O or CPU work to `spawn_blocking` or a dedicated thread, drop `std::sync` guards before `.await`, and keep spawned futures `Send + 'static`.
 - In `tokio::select!` loops, use only cancellation-safe futures (`recv`/`accept`, not `read_exact`/`write_all`); prefer bounded `mpsc` channels or actor tasks over `Arc<Mutex<T>>` contention.
+- `///` docs add what the signature cannot say: `# Errors`, `# Panics`, invariants, units. Never restate the name ("Returns the X").
 - Guard every `unsafe {}` block and `unsafe impl` with a `// SAFETY:` comment above it, and document every `pub unsafe fn` with a `# Safety` section; validate unsafe Rust with `cargo miri test`.
 - Replace lossy `as` casts with `TryFrom`/`try_into()`, and replace `transmute` with typed conversions (`from_le_bytes`, `MaybeUninit<T>`, pointer casts).
 - Set lint levels (including clippy pedantic/restriction) in `Cargo.toml` `[lints]` or `[workspace.lints]`, never `#![deny(warnings)]` at crate root or levels in `clippy.toml`.
