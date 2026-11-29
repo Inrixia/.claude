@@ -1,0 +1,10 @@
+{
+  "name": "claude-config",
+  "private": true,
+  "scripts": {
+    "test": "vitest run --dir hooks"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

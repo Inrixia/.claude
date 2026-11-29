@@ -7,6 +7,8 @@
 !/CLAUDE.md
 !/settings.json
 !/keybindings.json
+!/package.json
+!/package-lock.json
 !/rules/
 !/hooks/
 !/agents/
@@ -22,6 +24,7 @@
 !/skills/rust/
 !/skills/review/
 !/skills/code-design/
+!/skills/code-readability/
 !/skills/agents-bootstrap/
 
 *.bak
