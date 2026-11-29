@@ -7,7 +7,9 @@
     "test:coverage:ci": "vitest run --dir hooks --coverage --reporter=default --reporter=json --outputFile.json=coverage/test-results.json"
   },
   "devDependencies": {
+    "@colbymchenry/codegraph": "1.6.5",
     "@vitest/coverage-v8": "5.1.2",
+    "prettier": "3.10.1",
     "vitest": "5.1.2"
   }
 }
