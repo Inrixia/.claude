@@ -3,7 +3,7 @@
 export const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
 
 const SHELL_TOKEN =
-	/\\\n|\d*[<>]&-?\d*|&>>?|([;&|\n()`])|((?:'[^']*'|"(?:\\.|[^"\\])*"|\\[\s\S]|[^\s;&|\n()`'"\\<>]|[<>](?!&))+)/g;
+	/\\\n|\d*[<>]&-?\d*|&>>?|(\|\||&&|[;&|\n()`])|((?:'[^']*'|"(?:\\.|[^"\\])*"|\\[\s\S]|[^\s;&|\n()`'"\\<>]|[<>](?!&))+)/g;
 const WORD_SEGMENT = /'([^']*)'|"((?:\\.|[^"\\])*)"|\\([\s\S])|([^'"\\]+)/g;
 const DOUBLE_QUOTE_ESCAPE = /\\([\s\S])/g;
 
@@ -21,30 +21,36 @@ const unquote = (raw) =>
 	});
 
 /** Split a shell command into simple-command word lists, honoring quotes, escapes, heredocs and fd redirections. */
-export const commands = (cmd) => {
+export const commands = (cmd, { pipelineHeads = false } = {}) => {
 	const parsed = [];
 	let words = [];
+	let inPipeTail = false;
 	const source = cmd.replace(HEREDOC, "<<$2$3");
+
+	const flush = () => {
+		if (words.length && (!pipelineHeads || !inPipeTail)) parsed.push(words);
+		words = [];
+	};
 
 	for (const match of source.matchAll(SHELL_TOKEN)) {
 		const [, separator, word] = match;
 		if (separator) {
-			if (words.length) parsed.push(words);
-			words = [];
+			flush();
+			inPipeTail = separator === "|";
 		} else if (word !== undefined) {
 			words.push(unquote(word));
 		}
 	}
 
-	if (words.length) parsed.push(words);
+	flush();
 	return parsed;
 };
 
 /** Extract `{ env, args }` for every invocation of `bin` in `cmd`, recursing into `sh|bash|zsh|dash -c`. */
-export const invocations = (cmd, bin) => {
+export const invocations = (cmd, bin, options) => {
 	const results = [];
 
-	for (const words of commands(cmd)) {
+	for (const words of commands(cmd, options)) {
 		const env = [];
 		let index = 0;
 
@@ -68,7 +74,7 @@ export const invocations = (cmd, bin) => {
 		if (!commandWord) continue;
 
 		if (SHELL_BIN.test(commandWord) && SHELL_C_FLAG.test(words[index + 1] ?? "") && words[index + 2]) {
-			for (const inner of invocations(words[index + 2], bin)) {
+			for (const inner of invocations(words[index + 2], bin, options)) {
 				results.push({ env: [...env, ...inner.env], args: inner.args });
 			}
 		} else if (bin.test(commandWord)) {

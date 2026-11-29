@@ -9,7 +9,7 @@ import { readHookInput } from "./hookIo.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
 import { invocations } from "./shellCommands.mjs";
 
-const GIT_BIN = /(^|[\\/])git(\.exe)?$/i;
+const GIT_BIN = /(^|[\\/])git(\.(exe|cmd))?$/i;
 const SHORT_FLAG_CLUSTER = /^-[a-zA-Z]+$/;
 const CREDENTIAL_CONFIG = /^credential\./i;
 // Global options that take a separate value: `git -C dir`, `git -c k=v`, `git --git-dir dir`.
@@ -93,30 +93,22 @@ const DESTRUCTIVE_GIT = {
 	},
 };
 
-/** Return a reason string when the git invocation is destructive, else null. */
-const checkGit = (args) => {
-	const { subcommand, flags, paths } = parseGitArgs(args);
-	return DESTRUCTIVE_GIT[subcommand]?.(flags, paths) ?? null;
-};
+/** Parse every git invocation in `cmd` into `{ configEntries, subcommand, flags, paths }`. */
+export const gitInvocations = (cmd, options) => invocations(cmd, GIT_BIN, options).map(({ args }) => parseGitArgs(args));
 
 /** True when global config entries override credential.*. */
 const overridesCredentials = (configEntries) => configEntries.some((entry) => CREDENTIAL_CONFIG.test(entry));
 
 /** True when cmd invokes `git push` (with any global options or compound commands, ignoring heredocs/strings). */
-export const hasGitPush = (cmd) =>
-	invocations(cmd, GIT_BIN).some(({ args }) => parseGitArgs(args).subcommand === "push");
+export const hasGitPush = (cmd) => gitInvocations(cmd).some(({ subcommand }) => subcommand === "push");
 
 /** Deny reason when cmd swaps the bot's git credentials for the user's, else null. */
-export const checkPersonalGit = (cmd) => {
-	for (const { args } of invocations(cmd, GIT_BIN)) {
-		if (overridesCredentials(parseGitArgs(args).configEntries)) return PERSONAL_GIT_DENY;
-	}
-	return null;
-};
+export const checkPersonalGit = (cmd) =>
+	gitInvocations(cmd).some(({ configEntries }) => overridesCredentials(configEntries)) ? PERSONAL_GIT_DENY : null;
 
 export const check = (cmd) => {
-	for (const { args } of invocations(cmd, GIT_BIN)) {
-		const reason = checkGit(args);
+	for (const { subcommand, flags, paths } of gitInvocations(cmd)) {
+		const reason = DESTRUCTIVE_GIT[subcommand]?.(flags, paths);
 		if (reason) {
 			return `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`;
 		}

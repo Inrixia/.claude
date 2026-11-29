@@ -13,77 +13,27 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { findUp } from "./findUp.mjs";
+import { gitInvocations } from "./git-guardrails.mjs";
 import { readHookInput, safeId } from "./hookIo.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
-import { HEREDOC, invocations } from "./shellCommands.mjs";
+import { invocations } from "./shellCommands.mjs";
 
 export const CODEGRAPH_CLI = join(dirname(process.execPath), "node_modules", "@colbymchenry", "codegraph", "npm-shim.js");
 export const CODEGRAPH_DB = join(".codegraph", "codegraph.db"); // ~/.codegraph is the global config dir, not an index
 
 const CODEGRAPH_BIN = /(^|[\\/])codegraph(\.(cmd|exe))?$/i;
 const SEARCH_BIN = /(^|[\\/])(rg|grep|egrep|fd|find|select-string)(\.(cmd|exe))?$/i;
-const GIT_BIN = /(^|[\\/])git(\.(cmd|exe))?$/i;
-const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
 
 const codegraph = (...args) => [process.execPath, [CODEGRAPH_CLI, ...args], { stdio: "ignore", windowsHide: true }];
 const howTo = (root) => `codegraph_explore (projectPath "${root}") or \`codegraph explore "<symbols or question>"\``;
-
-/** Keep only the first command of each pipeline so piped filters like `npm ls | grep x` are not treated as searches. */
-const pipelineHeads = (cmd) => {
-	const source = cmd.replace(HEREDOC, "<<$2$3");
-	let out = "";
-	let quote = "";
-	let inPipeTail = false;
-
-	for (let i = 0; i < source.length; i++) {
-		const char = source[i];
-		const next = source[i + 1];
-
-		if (quote) {
-			if (!inPipeTail) out += char;
-			if (char === "\\" && quote === '"' && i + 1 < source.length) {
-				if (!inPipeTail) out += source[++i];
-				else i++;
-			} else if (char === quote) {
-				quote = "";
-			}
-		} else if (char === "'" || char === '"') {
-			quote = char;
-			if (!inPipeTail) out += char;
-		} else if ((char === "&" && next === "&") || (char === "|" && next === "|")) {
-			inPipeTail = false;
-			out += char + next;
-			i++;
-		} else if (char === ";" || char === "\n") {
-			inPipeTail = false;
-			out += char;
-		} else if (char === "|") {
-			inPipeTail = true;
-		} else if (!inPipeTail) {
-			out += char;
-		}
-	}
-
-	return out;
-};
-
-const isGitGrep = (args) => {
-	let index = 0;
-	while (index < args.length && args[index].startsWith("-")) {
-		index += GIT_GLOBAL_WITH_VALUE.has(args[index]) ? 2 : 1;
-	}
-	return args[index] === "grep";
-};
 
 /** True when any simple command in `cmd` invokes the `codegraph` CLI. */
 export const isCodegraphCommand = (cmd) => invocations(cmd, CODEGRAPH_BIN).length > 0;
 
 /** True when any pipeline-head command in `cmd` invokes a file/content search tool. */
-export const isSearchCommand = (cmd) => {
-	const heads = pipelineHeads(cmd);
-	if (invocations(heads, SEARCH_BIN).length > 0) return true;
-	return invocations(heads, GIT_BIN).some(({ args }) => isGitGrep(args));
-};
+export const isSearchCommand = (cmd) =>
+	invocations(cmd, SEARCH_BIN, { pipelineHeads: true }).length > 0 ||
+	gitInvocations(cmd, { pipelineHeads: true }).some(({ subcommand }) => subcommand === "grep");
 
 /** Start detached CodeGraph indexing for an unindexed git repo; returns gitRoot when spawned, else null. */
 export const startBackgroundIndex = (dir) => {

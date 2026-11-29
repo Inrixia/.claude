@@ -36,7 +36,7 @@ const HINTS = {
 		write: "Use the Write tool (or Edit to append).",
 		inlineChange: "Edit/Write, or Write a script file and run it",
 	},
-	other: {
+	gemini: {
 		read: "Use view_file (StartLine/EndLine for large files; locate lines with `rg -n`). JSON: `jq <filter> <file>`.",
 		edit: "Use replace_file_content. Multi-file bulk replace: `sg run -p <pat> -r <rewrite> -U` or a glob/xargs.",
 		write: "Use write_to_file.",
@@ -59,7 +59,7 @@ const isBulk = (stage, files) => BULK_PATTERN.test(stage) || files.length > 2;
 export const checkShellFileIo = (cmd, agent = "claude") => {
 	if (ORCA_CMD.test(cmd)) return null;
 
-	const hints = agent === "claude" ? HINTS.claude : HINTS.other;
+	const hints = HINTS[agent];
 	if (INLINE_CODE.test(cmd) && FILE_IO.test(cmd)) {
 		return `Inline script doing file I/O. ${hints.read} To change files: ${hints.inlineChange}.`;
 	}

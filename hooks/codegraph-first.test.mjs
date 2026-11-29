@@ -118,12 +118,23 @@ describe("codegraph-first", () => {
 		await expect.poll(() => isIndexed(repo), { timeout: 30_000, interval: 500 }).toBe(true);
 	}, 35_000);
 
-	test("recognizes compound search and codegraph CLI commands", () => {
-		expect(isSearchCommand("cd sub && rg foo")).toBe(true);
-		expect(isSearchCommand("cd sub && git grep foo")).toBe(true);
-		expect(isSearchCommand("npm ls | grep x")).toBe(false);
-		expect(isCodegraphCommand("cd sub && codegraph explore q")).toBe(true);
-		expect(isCodegraphCommand("CODEGRAPH.EXE explore q")).toBe(true);
-		expect(isCodegraphCommand("echo codegraph explore q")).toBe(false);
+	test.for([
+		["rg x | head", true],
+		["false || rg x", true],
+		["cd x && rg foo", true],
+		["git -C d grep x", true],
+		['bash -c "rg x | head"', true],
+		["npm ls | grep x", false],
+		["git log | grep x", false],
+	])("classifies search command %s as %s", ([cmd, expected]) => {
+		expect(isSearchCommand(cmd)).toBe(expected);
+	});
+
+	test.for([
+		["cd sub && codegraph explore q", true],
+		["CODEGRAPH.EXE explore q", true],
+		["echo codegraph explore q", false],
+	])("classifies codegraph command %s as %s", ([cmd, expected]) => {
+		expect(isCodegraphCommand(cmd)).toBe(expected);
 	});
 });

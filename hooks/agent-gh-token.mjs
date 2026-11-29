@@ -200,8 +200,8 @@ export const checkPersonalGh = (cmd) => {
 
 /** Refreshes the bot token before gh runs. Returns a reason when the user must confirm, else null. */
 export const checkGh = async (cmd, agent) => {
-	const invocations = ghInvocations(cmd);
-	if (!invocations.length) return null;
+	const ghCalls = ghInvocations(cmd);
+	if (!ghCalls.length) return null;
 
 	try {
 		await ensureToken(agent);
@@ -210,7 +210,7 @@ export const checkGh = async (cmd, agent) => {
 		console.error(`agent-gh-token: ${err.message}`);
 	}
 
-	if (invocations.some(isMerge)) return "Confirm gh pr merge.";
+	if (ghCalls.some(isMerge)) return "Confirm gh pr merge.";
 	return null;
 };
 
