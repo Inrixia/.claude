@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { isCodegraphCommand, isSearchCommand } from "./codegraph-first.mjs";
 
 const HOOK = join(import.meta.dirname, "codegraph-first.mjs");
 const SESSION = `test-${Date.now()}`;
@@ -85,6 +86,7 @@ describe("codegraph-first", () => {
 
 	test("blocks search Bash commands before a CodeGraph call", () => {
 		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rg foo" }, cwd: mainRepo, session_id: `${SESSION}b` })).toMatch(/Query it first/);
+		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "cd sub && rg foo" }, cwd: mainRepo, session_id: `${SESSION}b` })).toMatch(/Query it first/);
 	});
 
 	test("never blocks CodeGraph queries and indexes unindexed mid-session worktrees first", () => {
@@ -106,4 +108,13 @@ describe("codegraph-first", () => {
 		expect(run({ hook_event_name: "SessionStart", cwd: repo2, session_id: SESSION })).toMatch(/building in the background/);
 		await expect.poll(() => isIndexed(repo2), { timeout: 30_000, interval: 500 }).toBe(true);
 	}, 35_000);
+
+	test("recognizes compound search and codegraph CLI commands", () => {
+		expect(isSearchCommand("cd sub && rg foo")).toBe(true);
+		expect(isSearchCommand("cd sub && git grep foo")).toBe(true);
+		expect(isSearchCommand("npm ls | grep x")).toBe(false);
+		expect(isCodegraphCommand("cd sub && codegraph explore q")).toBe(true);
+		expect(isCodegraphCommand("CODEGRAPH.EXE explore q")).toBe(true);
+		expect(isCodegraphCommand("echo codegraph explore q")).toBe(false);
+	});
 });

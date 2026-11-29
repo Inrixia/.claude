@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { check } from "./bash-file-io.mjs";
+import { checkShellFileIo } from "./bash-file-io.mjs";
 
 const DENIED = [
 	"cat src/index.ts",
@@ -7,6 +7,12 @@ const DENIED = [
 	"cat package.json | jq .version",
 	"cd src && cat a.ts",
 	"cat < a.ts",
+	"Get-Content src/a.ts",
+	"gc src/a.ts",
+	"type src/a.ts",
+	"Set-Content out.txt 'hi'",
+	"Out-File out.txt",
+	'Write-Output "x" > out.txt',
 	"head -n 50 src/a.ts",
 	"tail -100 log.txt",
 	"sed -n '10,40p' src/a.ts",
@@ -21,6 +27,7 @@ const DENIED = [
 ];
 
 const ALLOWED = [
+	"orca terminal read 1",
 	"git log --oneline | head -20",
 	"rg -n foo src | head",
 	"npm test 2>&1 | tail -n 30",
@@ -28,6 +35,7 @@ const ALLOWED = [
 	"echo hello",
 	"echo $PATH",
 	"echo x > /dev/null",
+	"echo x > $null",
 	"echo done 2>&1",
 	"node -p 'require(\"os\").tmpdir()'",
 	"python script.py",
@@ -42,10 +50,15 @@ const ALLOWED = [
 
 describe("bash-file-io", () => {
 	test.for(DENIED)("denies shell file I/O: %s", (cmd) => {
-		expect(check(cmd)).toBeTruthy();
+		expect(checkShellFileIo(cmd)).toBeTruthy();
 	});
 
 	test.for(ALLOWED)("allows non-file-I/O command: %s", (cmd) => {
-		expect(check(cmd)).toBeNull();
+		expect(checkShellFileIo(cmd)).toBeNull();
+	});
+
+	test("uses agent-specific tool hints", () => {
+		expect(checkShellFileIo("cat a.ts", "claude")).toMatch(/Read tool/);
+		expect(checkShellFileIo("cat a.ts", "gemini")).toMatch(/view_file/);
 	});
 });

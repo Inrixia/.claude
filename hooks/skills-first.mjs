@@ -7,6 +7,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { findUp } from "./findUp.mjs";
+import { readHookInput, safeId } from "./hookIo.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
 
 const STATE_DIR = join(tmpdir(), "skills-first");
@@ -15,8 +16,7 @@ const TYPESCRIPT_FILE = /\.[cm]?tsx?$/i;
 const REACT_FILE = /\.[jt]sx$/i;
 const RUST_FILE = /\.rs$/i;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/i;
-const SKILL_MD_PATH = /[\\/]skills[\\/]([\w-]+)[\\/]SKILL\.md$/i;
-const INVALID_KEY_CHARS = /[^\w.-]/g;
+const SKILL_MD_PATH = /(?:^|[\\/])skills[\\/]([\w-]+)[\\/]SKILL\.md$/i;
 
 /** Skills an edit to file needs, in load order. */
 export const requiredSkills = (file) => {
@@ -36,10 +36,7 @@ export const loadedSkill = ({ skill, path }) => {
 	return SKILL_MD_PATH.exec(path ?? "")?.[1] ?? null;
 };
 
-const stateFile = (agentKey) => {
-	const safeKey = String(agentKey || "default").replace(INVALID_KEY_CHARS, "_");
-	return join(STATE_DIR, safeKey);
-};
+const stateFile = (agentKey) => join(STATE_DIR, safeId(agentKey));
 
 export const recordLoad = (agentKey, load) => {
 	const name = loadedSkill(load);
@@ -57,14 +54,14 @@ export const checkEdit = (agentKey, file, agent) => {
 
 	const state = stateFile(agentKey);
 	const loaded = existsSync(state) ? readFileSync(state, "utf8").split("\n") : [];
-	const home = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+	const claudeDir = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 
 	// Repo-vendored copy first: it is the version the repo pins. Skills installed nowhere are not required.
 	const missing = requiredSkills(target)
 		.filter((name) => !loaded.includes(name))
 		.map((name) => {
 			const vendoredPath = join(root, ".agents", "skills", name, "SKILL.md");
-			const installedPath = join(home, "skills", name, "SKILL.md");
+			const installedPath = join(claudeDir, "skills", name, "SKILL.md");
 			return { name, path: [vendoredPath, installedPath].find(existsSync) };
 		})
 		.filter((skill) => skill.path);
@@ -77,9 +74,7 @@ export const checkEdit = (agentKey, file, agent) => {
 };
 
 if (import.meta.main) {
-	let raw = "";
-	for await (const chunk of process.stdin) raw += chunk;
-	const { session_id, agent_id, tool_name, tool_input = {} } = JSON.parse(raw || "{}");
+	const { session_id, agent_id, tool_name, tool_input = {} } = await readHookInput();
 
 	// Subagents share the parent's session_id but not its context.
 	const agentKey = agent_id ? `${session_id}-${agent_id}` : session_id;

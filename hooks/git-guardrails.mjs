@@ -5,6 +5,7 @@
 // Handles `git -C <dir>` and other global options, env prefixes, compound commands, quoting and
 // `sh -c "..."`. Heredoc bodies (commit messages) are ignored.
 // Also imported by ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs.
+import { readHookInput } from "./hookIo.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
 import { invocations } from "./shellCommands.mjs";
 
@@ -124,9 +125,7 @@ export const check = (cmd) => {
 };
 
 if (import.meta.main) {
-	let raw = "";
-	for await (const chunk of process.stdin) raw += chunk;
-	const cmd = JSON.parse(raw).tool_input?.command ?? "";
+	const cmd = (await readHookInput()).tool_input?.command ?? "";
 
 	const denied = checkPersonalGit(cmd);
 	const reason = denied ?? check(cmd);

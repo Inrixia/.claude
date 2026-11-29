@@ -9,6 +9,7 @@ import { createSign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { readHookInput } from "./hookIo.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
 import { commands, invocations } from "./shellCommands.mjs";
 
@@ -227,9 +228,7 @@ if (import.meta.main) {
 			process.exitCode = 1;
 		}
 	} else {
-		let raw = "";
-		for await (const chunk of process.stdin) raw += chunk;
-		const cmd = JSON.parse(raw || "{}").tool_input?.command ?? "";
+		const cmd = (await readHookInput()).tool_input?.command ?? "";
 
 		const denied = checkPersonalGh(cmd);
 		const reason = denied ?? (await checkGh(cmd, process.argv[2]));

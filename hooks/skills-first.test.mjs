@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { requiredSkills } from "./skills-first.mjs";
+import { loadedSkill, requiredSkills } from "./skills-first.mjs";
 
 const HOOK = join(import.meta.dirname, "skills-first.mjs");
 const SESSION = `test-${Date.now()}`;
@@ -91,5 +91,9 @@ describe("skills-first hook", () => {
 
 	test("requires subagents to load their own skills", () => {
 		expect(run("Edit", { file_path: join(repo, "src/a.ts") }, SESSION, "sub")).toMatch(/code-design/);
+	});
+
+	test("records skill load from relative skills/ path", () => {
+		expect(loadedSkill({ path: "skills/code-design/SKILL.md" })).toBe("code-design");
 	});
 });
