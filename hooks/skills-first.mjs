@@ -19,7 +19,7 @@ const SKILL_MD_PATH = /[\\/]skills[\\/]([\w-]+)[\\/]SKILL\.md$/i;
 const INVALID_KEY_CHARS = /[^\w.-]/g;
 
 /** Skills an edit to file needs, in load order. */
-export function requiredSkills(file) {
+export const requiredSkills = (file) => {
 	if (!CODE_FILE.test(file)) return [];
 
 	const skills = ["code-design", "code-readability"];
@@ -28,29 +28,29 @@ export function requiredSkills(file) {
 	if (RUST_FILE.test(file)) skills.push("rust");
 	if (TEST_FILE.test(file)) skills.push("vitest");
 	return skills;
-}
+};
 
 /** Skill name loaded by a Skill-tool call (`skill`) or a SKILL.md read (`path`), else null. */
-export function loadedSkill({ skill, path }) {
+export const loadedSkill = ({ skill, path }) => {
 	if (skill) return skill.split(":").at(-1);
 	return SKILL_MD_PATH.exec(path ?? "")?.[1] ?? null;
-}
+};
 
 const stateFile = (agentKey) => {
 	const safeKey = String(agentKey || "default").replace(INVALID_KEY_CHARS, "_");
 	return join(STATE_DIR, safeKey);
 };
 
-export function recordLoad(agentKey, load) {
+export const recordLoad = (agentKey, load) => {
 	const name = loadedSkill(load);
 	if (!name) return;
 
 	mkdirSync(STATE_DIR, { recursive: true });
 	appendFileSync(stateFile(agentKey), `${name}\n`);
-}
+};
 
 /** Deny reason when file is code in a git repo and a skill it needs is not loaded by this agent, else null. */
-export function checkEdit(agentKey, file, agent) {
+export const checkEdit = (agentKey, file, agent) => {
 	const target = resolve(file);
 	const root = findUp(dirname(target), ".git");
 	if (!root) return null;
@@ -74,7 +74,7 @@ export function checkEdit(agentKey, file, agent) {
 	const filesToView = `view_file each: ${missing.map((skill) => skill.path).join(", ")}`;
 	const how = agent === "claude" ? skillToolCall : filesToView;
 	return `Load the house skills for ${basename(target)} before editing it: ${how}. Apply them to this change; edits unlock once loaded.`;
-}
+};
 
 if (import.meta.main) {
 	let raw = "";
