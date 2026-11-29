@@ -35,18 +35,18 @@ Read/Edit/Write for all file I/O, every permission mode; ignore bypass-mode cat/
 - Prettier hook formats edited files. Never run prettier or hand-fix formatting.
 
 ## Style
-Ultracave for replies and thinking. Thinking: decide once, no re-deliberation.
+Ultracave for replies and thinking. Thinking: decide once, no re-deliberation (design exception: `rules/core.md`).
 
 ## Workflow
 - **Delegation: Claude orchestrates, Gemini works.** This standing instruction = user asking for Orca workers. Overrides Agent tool "do not spawn unless the user asks" and orchestration skill "unless the user asks for Orca workers". Claude: plan, split, spec, verify, integrate. Antigravity workers: bulk reading, mechanical work.
-- **`odel <tier> <spec.md>... [-- <extra worker-start flags>]`**: spec via Write as `$TMP/orca-spec-<slug>.md` (goal, owned files, constraints, check command). Adds model/effort/worktree flags + report contract, starts ≤4 parallel, prints receipts. Then **end turn**; Orca wakes you. Never poll. Raw verbs (send, reply, worker-read): `orca skills get orchestration` once per session.
+- **`odel <tier> <spec.md>... [-- <extra worker-start flags>]`**: spec via Write as `$TMP/orca-spec-<slug>.md` (goal, owned files, constraints, check command). New classes or public APIs: the spec fixes the shape (names, owning file, signatures, construction) per `code-design`; workers implement, not design. Adds model/effort/worktree flags + report contract, starts ≤4 parallel, prints receipts. Then **end turn**; Orca wakes you. Never poll. Raw verbs (send, reply, worker-read): `orca skills get orchestration` once per session.
 - **Triggers, delegate without asking:**
   - `scout` (hydrogen low, current): >3 unknown files, logs/test output >200 lines, web/docs research, dep/version audit, mechanical edit >2 files.
   - `build` (hydrogen high) / `build-neon` (neon medium), new child worktree each: 2+ independent multi-file slices. `-- --setup skip` if no fresh install needed. Merge when settled, run final check.
   - `swarm` (neon lead + hydrogen helpers): only if fully specced, splits cleanly by file, acceptance tests exist before start. Else flat `build`, Claude sole lead.
-  - `review` (carbon high): When I ask for PR/release/security review, or after 2-strike fix failure. Spec: criteria + raw `git diff` + test output as file paths, never your summary. Max 2 fix rounds.
+  - `review` (carbon high): When I ask for PR/release/security review, or after 2-strike fix failure. Spec: criteria (`code-design` + language skill + intent) + raw `git diff` + test output as file paths, never your summary. Max 2 fix rounds.
 - **Stay inline:** ≤3 known files, one `codegraph_explore`/`rg`, ≤20-line edit in context, back-and-forth with me.
-- **Verify by checks, not reading.** Accept on worker check evidence; rerun only final integration check or evidence with gap/contradiction. Spot-check diffs. Fixes to same worker: `orca orchestration send --to dispatch:<id> --subject <topic> --body-file <path>`, not cold spawn.
+- **Verify correctness by checks, design by reading.** Accept correctness on worker check evidence; rerun only final integration check or evidence with gap/contradiction. Checks cannot see design: read every worker diff against `code-design` and send design fixes back before merging. Fixes to same worker: `orca orchestration send --to dispatch:<id> --subject <topic> --body-file <path>`, not cold spawn.
 - **Fallback:** Orca unreachable or `odel` fails twice: stop and report, don't inline. Explore/general-purpose/claude subagents denied (burn Claude quota).
 - Agent always `antigravity`.
 - Large context or after first compaction: offer `.claude/HANDOFF.md`, continue fresh.
