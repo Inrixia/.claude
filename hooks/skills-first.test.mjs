@@ -19,9 +19,9 @@ for (const name of ["code-design", "typescript", "vitest"]) skill(join(repo, ".a
 skill(join(home, "skills"), "react");
 
 const s = `test-${Date.now()}`;
-const run = (tool_name, tool_input, session = s) =>
+const run = (tool_name, tool_input, session = s, agent_id) =>
 	spawnSync(process.execPath, [HOOK], {
-		input: JSON.stringify({ session_id: session, tool_name, tool_input }),
+		input: JSON.stringify({ session_id: session, agent_id, tool_name, tool_input }),
 		encoding: "utf8",
 		env: { ...process.env, CLAUDE_CONFIG_DIR: home },
 	}).stdout;
@@ -43,8 +43,9 @@ try {
 	assert.match(edit("src/a.test.ts"), /`vitest`/, "test file also needs vitest");
 	assert.match(edit("src/App.tsx"), /`react`/, "home-installed skill is required");
 	assert.match(edit("src/a.ts", `${s}-other`), /code-design/, "state is per session");
-	console.log("ok 12 checks");
+	assert.match(run("Edit", { file_path: join(repo, "src/a.ts") }, s, "sub"), /code-design/, "subagent loads its own skills");
+	console.log("ok 13 checks");
 } finally {
 	rmSync(T, { recursive: true, force: true });
-	for (const id of [s, `${s}-other`]) rmSync(join(tmpdir(), "skills-first", id), { force: true });
+	for (const id of [s, `${s}-other`, `${s}-sub`]) rmSync(join(tmpdir(), "skills-first", id), { force: true });
 }

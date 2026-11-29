@@ -43,7 +43,7 @@ git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/creden
 - `codegraph-first.mjs`: requires one CodeGraph query per session before grep/find in indexed repos.
 - `git-guardrails.mjs`: asks for confirmation before `reset --hard`, `clean -f`, `checkout .`/`restore .`, `switch --discard-changes`, `branch -D` and force push (`--force-with-lease` allowed).
 - `prettier-format.mjs`: formats edited files.
-- `skills-first.mjs`: denies a code edit in a git repo until the session has loaded `code-design` plus the file's language skills (`typescript`, `react`, `rust`, `vitest` for tests). Loads count via the Skill tool or a `SKILL.md` read; skills installed nowhere are not required.
+- `skills-first.mjs`: denies a code edit in a git repo until the agent has loaded `code-design` plus the file's language skills (`typescript`, `react`, `rust`, `vitest` for tests). Loads count via the Skill tool or a `SKILL.md` read; subagents load their own; skills installed nowhere are not required.
 
 ## Shared with Antigravity
 
