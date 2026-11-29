@@ -21,6 +21,7 @@ Verified against TypeScript 7.0 (2026-11). Repo's installed version, tsconfig, l
 - `import type` for type-only imports. `node:` prefix for builtins. No new barrel files.
 - Let inference work: no redundant annotations; annotate parameters and exported library return types.
 - `??` over `||` for defaults, `?.` over `&&` chains. `const` by default, `readonly` for data not mutated.
+- Readability (`code-readability`): a large inline object or union type in a signature gets a named `type` alias.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 ---
 name: code-design
-description: House code design and smells - reuse, ownership, construction, errors, file layout, naming, tests. Language-agnostic. Use when writing, refactoring or reviewing code, or before adding a function, class, file or helper.
+description: House code design and smells - reuse, ownership, construction, errors, file layout, tests. Language-agnostic. Use when writing, refactoring or reviewing code, or before adding a function, class, file or helper.
 ---
 
 # Code design
@@ -34,19 +34,16 @@ How code is reviewed. Apply to new code and to code you touch. The repo's `AGENT
 - Type escape hatches covering a mismatch (`any`, `as`, `unwrap` on input that can fail), unused parameters, dead or commented-out code, a `TODO` with no issue.
 - A `catch` that loses an error by accident. Turning an error into `undefined` on purpose is fine.
 - Listeners, timers, subscriptions or handles with no cleanup path.
-- Comments that narrate the code. A comment is one line: the non-obvious constraint and its reason. Multi-line only for invariants, safety or protocol behavior.
-- Comments that describe the change rather than the code ("now uses", "new helper", "previously", "fixed"). History belongs in the commit.
-- Comments vouching for the code ("tested", "verified", "works now") or dating a claim. Point at the test or issue, or delete it. A date stays only as a live constraint: an expiry, a spec or protocol version.
-- Doc comments that restate the name or the types. Document only what the signature cannot say: units, invariants, what it throws, side effects.
-- Numbers in comments that are neither a code constraint nor a measurement with its source (`~45ms faster`).
+- Comments that narrate the code, describe the change or vouch for it: rules in `code-readability`.
 
-## Names and tests
+Naming, layout, control flow and comments: the `code-readability` skill.
 
-- Names say what a thing is for.
+## Types and tests
+
 - Uncertain input is `unknown`, then narrowed.
 - Fixes and features come with a test. A test's name is the bug it prevents.
 - No tests for states the types rule out or for a dependency's own behavior.
 
 ## Before reporting done
 
-Read your own diff as a reviewer against this skill and the language skill: every comment, guard, export and new file must earn its place.
+Read your own diff as a reviewer against this skill, `code-readability` and the language skill: every comment, guard, export and new file must earn its place.

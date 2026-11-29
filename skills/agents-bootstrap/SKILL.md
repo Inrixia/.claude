@@ -19,7 +19,7 @@ Gives a repo one minimal entry point (`AGENTS.md`) plus shared skills vendored f
 
 1. **Survey (read only).** Lockfile (package manager), `package.json` scripts/deps/`files`, `tsconfig*`, `Cargo.toml`, formatter and linter config, test runner config, `.github/workflows/*`, publish rules, README, existing `AGENTS.md`/`CLAUDE.md`/`.claude/`/`.agents/`/`scripts/update-skills.mjs`. Skim a few source files for conventions that differ from the skills.
 2. **Run the checks** the repo has (install, typecheck, test, build). Record what passes and what already fails.
-3. **Pick skills.** Available: `gh api repos/Inrixia/.claude/contents/skills --jq '.[].name'` (skip `agents-bootstrap`). Always `code-design` and `review`. `typescript` if `.ts`; `react` if react is a dep; `vitest` if vitest is a dep; `rust` if `Cargo.toml`.
+3. **Pick skills.** Available: `gh api repos/Inrixia/.claude/contents/skills --jq '.[].name'` (skip `agents-bootstrap`). Always `code-design`, `code-readability` and `review`. `typescript` if `.ts`; `react` if react is a dep; `vitest` if vitest is a dep; `rust` if `Cargo.toml`.
 4. **Install the updater.** Copy `assets/update-skills.mjs` (beside this file) to `.agents/update-skills.mjs` unchanged; it resolves the repo root as its parent's parent.
    - Node repo: `package.json` gets `"updateSkills": "node .agents/update-skills.mjs"` in `scripts` and `"agentSkills": { "source": "Inrixia/.claude", "ref": "main", "skills": [...] }`.
    - No `package.json`: write the same object to `.agents/skills.json`; the command is `node .agents/update-skills.mjs`.

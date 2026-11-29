@@ -4,11 +4,11 @@
 
 ## Skills
 
-`.agents/skills/` holds shared skills vendored from [Inrixia/.claude](https://github.com/Inrixia/.claude) by `<UPDATE_COMMAND>` (list: `agentSkills` in `<CONFIG_FILE>`). Don't edit them here: change a skill by PR to Inrixia/.claude, then rerun. Before editing code, read `code-design` plus every matching `SKILL.md` below and apply them; before reporting done, re-read your diff against them. This file wins on conflict.
+`.agents/skills/` holds shared skills vendored from [Inrixia/.claude](https://github.com/Inrixia/.claude) by `<UPDATE_COMMAND>` (list: `agentSkills` in `<CONFIG_FILE>`). Don't edit them here: change a skill by PR to Inrixia/.claude, then rerun. Before editing code, read `code-design`, `code-readability` and every matching `SKILL.md` below and apply them; before reporting done, re-read your diff against them. This file wins on conflict.
 
 <!-- One line per vendored or repo-owned skill; drop lines for skills not vendored. -->
 
-- Writing or refactoring any code: `code-design`
+- Writing or refactoring any code: `code-design`, `code-readability`
 - Editing `.ts`/`.tsx`: `typescript`
 - React components/hooks: `react`
 - Editing `.rs`/`Cargo.toml`: `rust`
