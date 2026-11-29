@@ -3,19 +3,18 @@
 // ghConfigDir(agent)/hosts.yml (atomic write; Claude: settings.json env + PreToolUse Bash if="Bash(gh *)";
 // Antigravity: pre-tool hook imports checkGh/ghInvocations/BOT_GH_CONFIG_DIR and sets GH_CONFIG_DIR inline;
 // `credential <agent>` CLI prints git credential fill lines for git-hooks/credential.sh).
-// Parses gh invocations via git-guardrails.mjs commands(); asks on merge, denies personal-account auth.
+// Parses gh invocations via shellCommands.mjs; asks on merge, denies personal-account auth.
 // PEMs and config.json stay in ~/.config/gh-agent-bots, which only hook processes read.
 import { createSign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { commands } from "./git-guardrails.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
+import { invocations } from "./shellCommands.mjs";
 
 const TOKEN_MAX_AGE_MS = 50 * 60_000;
 const API_TIMEOUT_MS = 5000;
 const GH_BIN = /(^|[\\/])gh(\.exe)?$/i;
-const SHELL_BIN = /(^|[\\/])(ba|z|da)?sh(\.exe)?$/i;
 const PR_MERGE_API = /\/pulls\/\d+\/merge$/;
 const OAUTH_TOKEN_LINE = /^\s*oauth_token:\s*(\S+)/m;
 const BOT_ASSIGN_VALUE = String.raw`\s*=\s*["']?[^"'\s;]*agent-gh`;
@@ -94,24 +93,8 @@ export const ensureToken = async (agent, botsDir = getBotsDir()) => {
 	return true;
 };
 
-const isGh = (word) => GH_BIN.test(word);
-const isShell = (word) => SHELL_BIN.test(word);
-
 /** Return the argument list for each gh invocation in cmd, including inside `sh|bash -c`. */
-export const ghInvocations = (cmd) => {
-	const invocations = [];
-	for (const words of commands(cmd)) {
-		for (let i = 0; i < words.length; i++) {
-			if (isShell(words[i]) && words[i + 1] === "-c" && words[i + 2]) {
-				invocations.push(...ghInvocations(words[i + 2]));
-			} else if (isGh(words[i])) {
-				invocations.push(words.slice(i + 1));
-				break;
-			}
-		}
-	}
-	return invocations;
-};
+export const ghInvocations = (cmd) => invocations(cmd, GH_BIN).map(({ args }) => args);
 
 const isMerge = (args) => {
 	const prIndex = args.indexOf("pr");

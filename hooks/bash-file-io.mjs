@@ -3,8 +3,8 @@
 // Read deny rules, and produce reviewable diffs. Multi-file bulk edits (globs, xargs) stay allowed.
 import { pathToFileURL } from "node:url";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
+import { HEREDOC } from "./shellCommands.mjs";
 
-const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
 const QUOTED = /'[^']*'|"(?:\\.|[^"\\])*"/g;
 const INLINE_CODE = /(^|[\s;&|(])(python3?|py|node|deno|bun|ruby)(\.exe)?(?=\s)[^\n|;&]*?\s(-[ce]\s|-\s*<<|<<)/;
 const FILE_IO =

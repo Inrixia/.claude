@@ -34,9 +34,11 @@ const ASK = [
 	"git push origin +main",
 	"git push origin +HEAD:main",
 	'bash -c "git reset --hard"',
+	'bash -lc "git reset --hard"',
 	"sh -c 'git push --force'",
 	"echo $(git reset --hard)",
 	"git fetch && git reset --hard @{u}",
+	"git 2>&1 reset --hard",
 ];
 
 const ALLOW = [
@@ -71,6 +73,7 @@ const ALLOW = [
 	'gh pr create --body "never git push -f"',
 	"git log --grep=reset --hard-coded",
 	"rg -n 'git reset --hard' docs",
+	"echo git reset --hard",
 ];
 
 const DENY_PERSONAL = [
@@ -80,6 +83,7 @@ const DENY_PERSONAL = [
 	"git --config-env credential.helper=HELPER push",
 	"cd repo && git -C x -c credential.helper= fetch",
 	"sh -c 'git -c credential.helper= fetch'",
+	"git 2>&1 -c credential.helper= push",
 ];
 
 const NOT_DENIED_PERSONAL = [

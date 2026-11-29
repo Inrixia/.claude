@@ -4,72 +4,18 @@
 // Denies (never asks) `git -c credential.*`, which would swap the bot's credentials for the user's.
 // Handles `git -C <dir>` and other global options, env prefixes, compound commands, quoting and
 // `sh -c "..."`. Heredoc bodies (commit messages) are ignored.
-// Also imported by hooks/agent-gh-token.mjs (commands) and ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs.
+// Also imported by ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs.
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
+import { invocations } from "./shellCommands.mjs";
 
-const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
-const WHITESPACE = /\s/;
 const GIT_BIN = /(^|[\\/])git(\.exe)?$/i;
-const SHELL_BIN = /(^|[\\/])(ba|z|da)?sh(\.exe)?$/i;
 const SHORT_FLAG_CLUSTER = /^-[a-zA-Z]+$/;
-const SEPARATORS = new Set([";", "&", "|", "\n", "(", ")", "`"]);
 // Global options that take a separate value: `git -C dir`, `git -c k=v`, `git --git-dir dir`.
 const GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"]);
 const ALL_TREE_PATHS = new Set([".", ":/", "*", ":(top)"]);
 const PERSONAL_GIT_DENY =
 	"git -c credential.* swaps the bot's credentials for the user's. Agents never act as the user's account: stop and report the missing bot permission.";
 
-/** Split a shell command into simple-command word lists, honoring quotes and escapes. */
-export const commands = (cmd) => {
-	const parsed = [];
-	let words = [];
-	let word = "";
-	let inWord = false;
-	let quote = "";
-
-	const endWord = () => {
-		if (inWord) words.push(word);
-		word = "";
-		inWord = false;
-	};
-	const endCommand = () => {
-		endWord();
-		if (words.length) parsed.push(words);
-		words = [];
-	};
-
-	const source = cmd.replace(HEREDOC, "<<$2$3");
-	for (let i = 0; i < source.length; i++) {
-		const char = source[i];
-		if (quote) {
-			if (char === quote) quote = "";
-			else if (char === "\\" && quote === '"' && i + 1 < source.length) word += source[++i];
-			else word += char;
-		} else if (char === "'" || char === '"') {
-			quote = char;
-			inWord = true;
-		} else if (char === "\\" && i + 1 < source.length) {
-			const next = source[++i];
-			if (next !== "\n") {
-				word += next;
-				inWord = true;
-			}
-		} else if (SEPARATORS.has(char)) {
-			endCommand();
-		} else if (WHITESPACE.test(char)) {
-			endWord();
-		} else {
-			word += char;
-			inWord = true;
-		}
-	}
-
-	endCommand();
-	return parsed;
-};
-
-const isGit = (word) => GIT_BIN.test(word);
-const isShell = (word) => SHELL_BIN.test(word);
 // Short-flag cluster containing a letter, e.g. `-fd` has `f`.
 const shortHas = (arg, letter) => SHORT_FLAG_CLUSTER.test(arg) && arg.includes(letter);
 const touchesAll = (paths) => paths.some((path) => ALL_TREE_PATHS.has(path));
@@ -124,24 +70,6 @@ const checkGit = (args) => {
 	}
 };
 
-/** Run checkArgs on the args of each git invocation in cmd (including inside `sh -c`); return its first non-null result. */
-const eachGit = (cmd, checkArgs) => {
-	for (const words of commands(cmd)) {
-		for (let i = 0; i < words.length; i++) {
-			if (isShell(words[i]) && words[i + 1] === "-c" && words[i + 2]) {
-				const inner = eachGit(words[i + 2], checkArgs);
-				if (inner) return inner;
-			}
-			if (isGit(words[i])) {
-				const result = checkArgs(words.slice(i + 1));
-				if (result) return result;
-				break;
-			}
-		}
-	}
-	return null;
-};
-
 /** True when the global options set credential.* (`-c credential.x=`, `-ccredential.x=`, `--config-env credential.x=ENV`). */
 const overridesCredentials = (args) => {
 	for (let i = 0; i < args.length && args[i].startsWith("-"); i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1) {
@@ -156,15 +84,22 @@ const overridesCredentials = (args) => {
 };
 
 /** Deny reason when cmd swaps the bot's git credentials for the user's, else null. */
-export const checkPersonalGit = (cmd) =>
-	eachGit(cmd, (args) => (overridesCredentials(args) ? PERSONAL_GIT_DENY : null));
+export const checkPersonalGit = (cmd) => {
+	for (const { args } of invocations(cmd, GIT_BIN)) {
+		if (overridesCredentials(args)) return PERSONAL_GIT_DENY;
+	}
+	return null;
+};
 
-export const check = (cmd) =>
-	eachGit(cmd, (args) => {
+export const check = (cmd) => {
+	for (const { args } of invocations(cmd, GIT_BIN)) {
 		const reason = checkGit(args);
-		if (!reason) return null;
-		return `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`;
-	});
+		if (reason) {
+			return `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`;
+		}
+	}
+	return null;
+};
 
 if (import.meta.main) {
 	let raw = "";

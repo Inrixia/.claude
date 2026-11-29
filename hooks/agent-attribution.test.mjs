@@ -255,6 +255,14 @@ describe("checkGh and checkPersonalGh", () => {
 		expect(BOT_GH_CONFIG_DIR.test(geminiCmd)).toBe(true);
 		expect(ghInvocations(geminiCmd)).toEqual([["pr", "view", "1"]]);
 	});
+
+	test("ignores gh when it is an argument to another command", () => {
+		expect(ghInvocations("rg gh src")).toEqual([]);
+	});
+
+	test("stops scanning outer shell words after sh -c", () => {
+		expect(ghInvocations('sh -c "gh pr view 1" gh pr view 2')).toEqual([["pr", "view", "1"]]);
+	});
 });
 
 describe("git credential helper", () => {
