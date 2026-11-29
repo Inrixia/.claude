@@ -25,7 +25,8 @@ const CODEGRAPH_BIN = /(^|[\\/])codegraph(\.(cmd|exe))?$/i;
 const SEARCH_BIN = /(^|[\\/])(rg|grep|egrep|fd|find|select-string)(\.(cmd|exe))?$/i;
 
 const codegraph = (...args) => [process.execPath, [CODEGRAPH_CLI, ...args], { stdio: "ignore", windowsHide: true }];
-const howTo = (root) => `codegraph_explore (projectPath "${root}") or \`codegraph explore "<symbols or question>"\``;
+export const codegraphQueryHint = (root) =>
+	`codegraph_explore (projectPath "${root}") or \`codegraph explore "<symbols or question>"\``;
 
 /** True when any simple command in `cmd` invokes the `codegraph` CLI. */
 export const isCodegraphCommand = (cmd) => invocations(cmd, CODEGRAPH_BIN).length > 0;
@@ -55,7 +56,9 @@ export const ensureIndexed = (dir) => {
 };
 
 export const searchGateReason = (root, unlockHint = "Grep/Glob") =>
-	`CodeGraph index at ${root}. Query it first: ${howTo(root)}. ${unlockHint} unlock for the rest of the session after one CodeGraph call.`;
+	`CodeGraph index at ${root}. Query it first: ${codegraphQueryHint(root)}. ${unlockHint} unlock for the rest of the session after one CodeGraph call.`;
+
+export const builtIndexReason = (root) => `Built a CodeGraph index for ${root} just now. Query it first: ${codegraphQueryHint(root)}.`;
 
 if (import.meta.main) {
 	const { hook_event_name: event, tool_name: tool = "", tool_input: args = {}, cwd = process.cwd(), session_id, agent_id } =
@@ -67,7 +70,7 @@ if (import.meta.main) {
 	if (event === "SessionStart") {
 		const gitRoot = startBackgroundIndex(cwd);
 		if (gitRoot) {
-			const additionalContext = `CodeGraph index for ${gitRoot} is building in the background (seconds). Use ${howTo(gitRoot)}.`;
+			const additionalContext = `CodeGraph index for ${gitRoot} is building in the background (seconds). Use ${codegraphQueryHint(gitRoot)}.`;
 			console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
 		}
 		process.exit(0);
@@ -89,10 +92,7 @@ if (import.meta.main) {
 	const target = resolve(cwd, args.projectPath ?? args.path ?? ".");
 	const { gitRoot, built } = ensureIndexed(target);
 
-	if (built && !isQuery) {
-		const reason = `Built a CodeGraph index for ${gitRoot} just now. Query it first: ${howTo(gitRoot)}.`;
-		preToolUseDecision("deny", reason);
-	}
+	if (built && !isQuery) preToolUseDecision("deny", builtIndexReason(gitRoot));
 	if (built || (gitRoot && !existsSync(join(gitRoot, CODEGRAPH_DB))) || isQuery) process.exit(0);
 
 	const indexRoot = gitRoot ?? findUp(target, CODEGRAPH_DB);
