@@ -1,4 +1,5 @@
 {
+  "name": "claude-config",
   "private": true,
   "scripts": {
     "test": "vitest run --dir hooks"
