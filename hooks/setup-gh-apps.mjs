@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createAppJwt, getBotsDir } from "./agent-gh-token.mjs";
+import { createAppJwt, getBotsDir, githubApi } from "./agent-gh-token.mjs";
 
 const lockDownBotsDir = (dir) => {
 	mkdirSync(dir, { recursive: true });
@@ -13,14 +13,6 @@ const lockDownBotsDir = (dir) => {
 			execFileSync("icacls", [dir, "/inheritance:r", "/grant:r", `${process.env.USERNAME || "Inrixia"}:(OI)(CI)F`], { stdio: "ignore", windowsHide: true });
 		} else chmodSync(dir, 0o700);
 	} catch {}
-};
-
-const gh = async (path, jwt) => {
-	const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "setup-gh-apps" };
-	if (jwt) headers.Authorization = `Bearer ${jwt}`;
-	const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(5000) });
-	if (!res.ok) throw new Error(`GET ${path}: HTTP ${res.status}`);
-	return res.json();
 };
 
 // Keep in sync with README "Create the Apps". workflows: pushes and merges touching .github/workflows are refused without it.
@@ -49,9 +41,9 @@ for (const agent of ["claude", "gemini"]) {
 		continue;
 	}
 	const jwt = createAppJwt(bot.appId, readFileSync(join(dir, pemFile), "utf8"));
-	const { name, slug } = await gh("/app", jwt);
-	const { id: botId } = await gh(`/users/${encodeURIComponent(`${slug}[bot]`)}`);
-	const [inst] = await gh("/app/installations", jwt);
+	const { name, slug } = await githubApi("/app", { jwt });
+	const { id: botId } = await githubApi(`/users/${encodeURIComponent(`${slug}[bot]`)}`);
+	const [inst] = await githubApi("/app/installations", { jwt });
 	const missing = Object.entries(REQUIRED_PERMISSIONS).filter(
 		([perm, level]) => inst?.permissions?.[perm] !== level && inst?.permissions?.[perm] !== "write",
 	);

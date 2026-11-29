@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { BOT_GH_CONFIG_DIR, checkGh, checkPersonalGh, ensureToken, ghInvocations } from "./agent-gh-token.mjs";
+import { checkGh, checkPersonalGh, ensureToken, ghInvocations, hasBotGhConfigDir } from "./agent-gh-token.mjs";
 
 const CLAUDE_TRAILER = "Co-authored-by: inrixia-claude[bot] <362196009+inrixia-claude[bot]@users.noreply.github.com>";
 const GEMINI_TRAILER = "Co-authored-by: inrixia-gemini[bot] <362196702+inrixia-gemini[bot]@users.noreply.github.com>";
@@ -227,6 +227,7 @@ describe("checkGh and checkPersonalGh", () => {
 		"gh pr merge 1 --squash",
 		'"gh" pr merge 1',
 		"gh -R o/r pr merge 1",
+		"gh pr -R o/r merge 1",
 		"gh api -X PUT repos/o/r/pulls/1/merge",
 		'bash -c "gh pr merge 1"',
 	])("asks before merge command: %s", async (cmd) => {
@@ -245,6 +246,7 @@ describe("checkGh and checkPersonalGh", () => {
 	test.for([
 		'GH_CONFIG_DIR="C:/x/.cache/agent-gh/claude" gh pr view 1',
 		"echo GH_TOKEN",
+		'gh pr create --body "Document GITHUB_TOKEN"',
 	])("allows bot gh config or non-gh mention: %s", (cmd) => {
 		expect(checkPersonalGh(cmd)).toBeNull();
 	});
@@ -252,7 +254,8 @@ describe("checkGh and checkPersonalGh", () => {
 	test("recognizes bot GH_CONFIG_DIR and extracts gh invocations", () => {
 		const geminiCmd = '$env:GH_CONFIG_DIR="C:\\x\\agent-gh\\gemini"; gh pr view 1';
 
-		expect(BOT_GH_CONFIG_DIR.test(geminiCmd)).toBe(true);
+		expect(hasBotGhConfigDir(geminiCmd)).toBe(true);
+		expect(hasBotGhConfigDir('gh pr create --body "GH_CONFIG_DIR=agent-gh"')).toBe(false);
 		expect(ghInvocations(geminiCmd)).toEqual([["pr", "view", "1"]]);
 	});
 
