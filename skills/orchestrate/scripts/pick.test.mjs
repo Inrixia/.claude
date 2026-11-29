@@ -162,7 +162,7 @@ describe("pickCandidate", () => {
 	test("same tier is broken by the healthier pool", () => {
 		const ctx = baseCtx({ "agy-gemini": usable(0.2), "agy-3p": usable(0.9) });
 
-		expect(pickedModel(presets.roles.review, ctx)).toBe("claude-opus-5-5");
+		expect(pickedModel(presets.roles["review-deep"], ctx)).toBe("claude-opus-5-5");
 		expect(pickedModel(build, baseCtx({ "agy-gemini": usable(0.9), "agy-3p": usable(0.2) }))).toBe("gemini-4-hydrogen");
 	});
 
@@ -201,7 +201,7 @@ describe("pickCandidate", () => {
 	test("avoided pool ranks after every other pool, lowest tier first within the group", () => {
 		const ctx = baseCtx({ "agy-gemini": usable(0.9), "agy-3p": usable(0.1) }, { avoidPools: ["agy-3p"] });
 
-		expect(pickedModel(presets.roles.review, ctx)).toBe("gemini-4-carbon");
+		expect(pickedModel(presets.roles["review-deep"], ctx)).toBe("gemini-4-carbon");
 		expect(pickedModel(build, ctx)).toBe("gemini-4-hydrogen");
 		expect(pickedModel(build, { ...ctx, avoidPools: ["agy-3p", "agy-gemini"] })).toBe("gemini-4-hydrogen");
 	});

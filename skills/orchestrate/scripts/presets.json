@@ -38,9 +38,15 @@
 		},
 		"review": {
 			"worktree": "current",
+			"tier": "high",
+			"effort": "medium",
+			"rules": "Do not edit files. Review only the change in the diff file the spec names: read the diff first, then open other files only to confirm a specific suspected bug. Do not run the test suite or builds; the spec supplies their output. Run at most one targeted command per finding, only to confirm it. Report only bugs, regressions and security issues, no style nits, at most 10 findings, most severe first. Each finding: path:line, severity, concrete failure scenario (inputs or state, then wrong result). Stop once the diff is covered; do not explore beyond it."
+		},
+		"review-deep": {
+			"worktree": "current",
 			"tier": "top",
 			"effort": "high",
-			"rules": "Do not edit files. Report only bugs, regressions and security issues; no style nits. Each finding: path:line, severity, concrete failure scenario (inputs or state, then wrong result)."
+			"rules": "Do not edit files. Review only the change in the diff file the spec names: read the diff first, then open other files only to confirm a specific suspected bug. Do not run the test suite or builds; the spec supplies their output. Run at most one targeted command per finding, only to confirm it. Report only bugs, regressions and security issues, no style nits, at most 10 findings, most severe first. Each finding: path:line, severity, concrete failure scenario (inputs or state, then wrong result). Stop once the diff is covered; do not explore beyond it."
 		},
 		"lead": {
 			"worktree": "new-child",
