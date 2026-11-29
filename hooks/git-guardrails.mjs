@@ -20,7 +20,7 @@ const PERSONAL_GIT_DENY =
 	"git -c credential.* swaps the bot's credentials for the user's. Agents never act as the user's account: stop and report the missing bot permission.";
 
 /** Split a shell command into simple-command word lists, honoring quotes and escapes. */
-export function commands(cmd) {
+export const commands = (cmd) => {
 	const parsed = [];
 	let words = [];
 	let word = "";
@@ -66,7 +66,7 @@ export function commands(cmd) {
 
 	endCommand();
 	return parsed;
-}
+};
 
 const isGit = (word) => GIT_BIN.test(word);
 const isShell = (word) => SHELL_BIN.test(word);
@@ -75,7 +75,7 @@ const shortHas = (arg, letter) => SHORT_FLAG_CLUSTER.test(arg) && arg.includes(l
 const touchesAll = (paths) => paths.some((path) => ALL_TREE_PATHS.has(path));
 
 /** Return a reason string when the git invocation is destructive, else null. */
-function checkGit(args) {
+const checkGit = (args) => {
 	let subcommandIndex = 0;
 	while (subcommandIndex < args.length && args[subcommandIndex].startsWith("-")) {
 		subcommandIndex += GLOBAL_WITH_VALUE.has(args[subcommandIndex]) ? 2 : 1;
@@ -122,10 +122,10 @@ function checkGit(args) {
 		default:
 			return null;
 	}
-}
+};
 
 /** Run checkArgs on the args of each git invocation in cmd (including inside `sh -c`); return its first non-null result. */
-function eachGit(cmd, checkArgs) {
+const eachGit = (cmd, checkArgs) => {
 	for (const words of commands(cmd)) {
 		for (let i = 0; i < words.length; i++) {
 			if (isShell(words[i]) && words[i + 1] === "-c" && words[i + 2]) {
@@ -140,10 +140,10 @@ function eachGit(cmd, checkArgs) {
 		}
 	}
 	return null;
-}
+};
 
 /** True when the global options set credential.* (`-c credential.x=`, `-ccredential.x=`, `--config-env credential.x=ENV`). */
-function overridesCredentials(args) {
+const overridesCredentials = (args) => {
 	for (let i = 0; i < args.length && args[i].startsWith("-"); i += GLOBAL_WITH_VALUE.has(args[i]) ? 2 : 1) {
 		const arg = args[i];
 		let configEntry = "";
@@ -153,20 +153,18 @@ function overridesCredentials(args) {
 		if (configEntry.startsWith("credential.")) return true;
 	}
 	return false;
-}
+};
 
 /** Deny reason when cmd swaps the bot's git credentials for the user's, else null. */
-export function checkPersonalGit(cmd) {
-	return eachGit(cmd, (args) => (overridesCredentials(args) ? PERSONAL_GIT_DENY : null));
-}
+export const checkPersonalGit = (cmd) =>
+	eachGit(cmd, (args) => (overridesCredentials(args) ? PERSONAL_GIT_DENY : null));
 
-export function check(cmd) {
-	return eachGit(cmd, (args) => {
+export const check = (cmd) =>
+	eachGit(cmd, (args) => {
 		const reason = checkGit(args);
 		if (!reason) return null;
 		return `${reason}. Destructive git needs an explicit user request; prefer stash, a new branch, or --force-with-lease.`;
 	});
-}
 
 if (import.meta.main) {
 	let raw = "";

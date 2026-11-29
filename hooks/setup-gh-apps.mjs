@@ -6,14 +6,14 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { join } from "node:path";
 import { createAppJwt, getBotsDir } from "./agent-gh-token.mjs";
 
-function lockDownBotsDir(dir) {
+const lockDownBotsDir = (dir) => {
 	mkdirSync(dir, { recursive: true });
 	try {
 		if (process.platform === "win32") {
 			execFileSync("icacls", [dir, "/inheritance:r", "/grant:r", `${process.env.USERNAME || "Inrixia"}:(OI)(CI)F`], { stdio: "ignore", windowsHide: true });
 		} else chmodSync(dir, 0o700);
 	} catch {}
-}
+};
 
 const gh = async (path, jwt) => {
 	const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "setup-gh-apps" };

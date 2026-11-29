@@ -31,7 +31,7 @@ export const ghConfigDir = (agent) => {
 	return join(cacheRoot, agent);
 };
 
-export function createAppJwt(appId, pem) {
+export const createAppJwt = (appId, pem) => {
 	const toBase64Url = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
 	const nowSeconds = Math.floor(Date.now() / 1000);
 	const header = toBase64Url({ alg: "RS256", typ: "JWT" });
@@ -40,12 +40,12 @@ export function createAppJwt(appId, pem) {
 	const unsigned = `${header}.${payload}`;
 	const signature = createSign("RSA-SHA256").update(unsigned).sign(pem, "base64url");
 	return `${unsigned}.${signature}`;
-}
+};
 
 const isFresh = (file) => existsSync(file) && Date.now() - statSync(file).mtimeMs < TOKEN_MAX_AGE_MS;
 
 /** Mints a new installation token when hosts.yml is missing or >= 50 minutes old. */
-export async function ensureToken(agent, botsDir = getBotsDir()) {
+export const ensureToken = async (agent, botsDir = getBotsDir()) => {
 	const dir = ghConfigDir(agent);
 	const hostsFile = join(dir, "hosts.yml");
 	if (isFresh(hostsFile)) return false;
@@ -92,13 +92,13 @@ export async function ensureToken(agent, botsDir = getBotsDir()) {
 	}
 
 	return true;
-}
+};
 
 const isGh = (word) => GH_BIN.test(word);
 const isShell = (word) => SHELL_BIN.test(word);
 
 /** Return the argument list for each gh invocation in cmd, including inside `sh|bash -c`. */
-export function ghInvocations(cmd) {
+export const ghInvocations = (cmd) => {
 	const invocations = [];
 	for (const words of commands(cmd)) {
 		for (let i = 0; i < words.length; i++) {
@@ -111,7 +111,7 @@ export function ghInvocations(cmd) {
 		}
 	}
 	return invocations;
-}
+};
 
 const isMerge = (args) => {
 	const prIndex = args.indexOf("pr");
@@ -120,13 +120,13 @@ const isMerge = (args) => {
 };
 
 /** Deny reason when cmd runs gh with any auth other than the bot's, else null. */
-export function checkPersonalGh(cmd) {
+export const checkPersonalGh = (cmd) => {
 	const hasPersonalAuth = ghInvocations(cmd).length > 0 && PERSONAL_AUTH.test(cmd);
 	return hasPersonalAuth ? PERSONAL_GH_DENY : null;
-}
+};
 
 /** Refreshes the bot token before gh runs. Returns a reason when the user must confirm, else null. */
-export async function checkGh(cmd, agent) {
+export const checkGh = async (cmd, agent) => {
 	const invocations = ghInvocations(cmd);
 	if (!invocations.length) return null;
 
@@ -139,7 +139,7 @@ export async function checkGh(cmd, agent) {
 
 	if (invocations.some(isMerge)) return "Confirm gh pr merge.";
 	return null;
-}
+};
 
 if (import.meta.main) {
 	if (process.argv[2] === "credential") {

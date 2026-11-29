@@ -41,7 +41,7 @@ const nonFlagArgs = (stage) => {
 
 const isBulk = (stage, files) => BULK_PATTERN.test(stage) || files.length > 2;
 
-export function check(cmd) {
+export const check = (cmd) => {
 	if (INLINE_CODE.test(cmd) && FILE_IO.test(cmd)) {
 		return `Inline script doing file I/O. ${READ} To change files: Edit/Write, or Write a script file and run it.`;
 	}
@@ -81,7 +81,7 @@ export function check(cmd) {
 		}
 	}
 	return null;
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	let raw = "";

@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 
 const CONFIGS = [".prettierrc", ".prettierrc.json", ".prettierrc.json5", ".prettierrc.yaml", ".prettierrc.yml", ".prettierrc.toml"]
 	.concat(["js", "cjs", "mjs", "ts"].flatMap((ext) => [`.prettierrc.${ext}`, `prettier.config.${ext}`]));
+const IGNORED_DIRS = /[\\/](node_modules|\.git)[\\/]/;
 
 const hasPrettierKey = (pkg) => {
 	try {
@@ -19,7 +20,7 @@ const hasPrettierKey = (pkg) => {
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
 const file = JSON.parse(raw).tool_input?.file_path;
-if (!file || /[\\/](node_modules|\.git)[\\/]/.test(file)) process.exit(0);
+if (!file || IGNORED_DIRS.test(file)) process.exit(0);
 
 let root = dirname(file);
 for (;;) {
