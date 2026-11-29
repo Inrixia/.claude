@@ -13,7 +13,7 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 | `skills/review` | Code review, verifying findings, debugging and fixing at the root cause. |
 | `skills/code-design` | Language-agnostic code design and smells: reuse, ownership, construction, errors, layout. |
 | `skills/code-readability` | Language-agnostic readability: naming, explaining consts, line shape, blank-line paragraphs, flow, comments. |
-| `skills/agents-bootstrap` | Sets up or audits a repo's `AGENTS.md` and vendored skills (`.agents/update-skills.mjs`). |
+| `skills/agents-bootstrap` | Sets up or audits a repo's `AGENTS.md`, vendored skills and `update-skills` caller workflow. |
 | `hooks/` | PreToolUse/PostToolUse hooks. Run `npm test` after `npm i` in a worktree or clone (the live config dir never needs it). |
 | `git-hooks/agent-trailers.sh` | Global git config hook: adds the agent's bot trailer to commits made from an agent shell (`CLAUDECODE`/`ANTIGRAVITY_AGENT`). |
 | `git-hooks/credential.sh` | Global git credential helper: authenticates agent HTTPS `github.com` pushes/fetches as the bot; passes humans and other hosts through to GCM. |
@@ -54,6 +54,6 @@ git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/creden
 - `~/.gemini/config/skills.json` loads the skills above from `skills/`.
 - The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs`, `hooks/agent-gh-token.mjs` and `hooks/skills-first.mjs`.
 
-Repos vendor skills from this repo into `.agents/skills/` with `.agents/update-skills.mjs` (list in `package.json` `agentSkills`); `skills/agents-bootstrap` sets that up. Generic guidance goes in a skill here, not in each repo's `AGENTS.md`.
+Repos vendor skills from this repo into `.agents/skills/` via `.github/scripts/vendor-skills.mjs` and the reusable `.github/workflows/update-skills.yml` workflow (list in `package.json` `agentSkills` or `.agents/skills.json`); `skills/agents-bootstrap` installs the caller workflow. Generic guidance goes in a skill here, not in each repo's `AGENTS.md`.
 
 Edit shared rules and skills here only.

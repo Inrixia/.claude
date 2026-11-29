@@ -1,0 +1,53 @@
+name: Update skills
+
+on:
+  workflow_call:
+    secrets:
+      token:
+        required: false
+        description: Token for the PR; defaults to GITHUB_TOKEN, whose PRs do not trigger CI. Pass an App token or PAT to run CI on the PR.
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: update-skills-${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      # The script is read from .claude main, matching the @main this workflow is called at
+      - uses: actions/checkout@v7
+        with:
+          repository: Inrixia/.claude
+          ref: main
+          path: .skills-tool
+          sparse-checkout: .github/scripts
+
+      - id: config
+        run: node .skills-tool/.github/scripts/vendor-skills.mjs config >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.config.outputs.source }}
+          ref: ${{ steps.config.outputs.ref }}
+          path: .skills-src
+          sparse-checkout: skills
+
+      - run: node .skills-tool/.github/scripts/vendor-skills.mjs sync .skills-src
+
+      - run: rm -rf .skills-tool .skills-src
+
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.token || github.token }}
+          branch: skills/update
+          delete-branch: true
+          sign-commits: true
+          add-paths: .agents/skills
+          commit-message: "docs(agents): update vendored skills"
+          title: "docs(agents): update vendored skills"
+          body: Vendored skills from `${{ steps.config.outputs.source }}@${{ steps.config.outputs.ref }}`, by the `update-skills` workflow.
