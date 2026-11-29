@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { checkGh, checkPersonalGh, ensureToken, ghInvocations, hasBotGhConfigDir } from "./agent-gh-token.mjs";
 
 const CLAUDE_TRAILER = "Co-authored-by: inrixia-claude[bot] <362196009+inrixia-claude[bot]@users.noreply.github.com>";
@@ -57,8 +57,11 @@ beforeAll(() => {
 	git("commit", "-qm", "init");
 });
 
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
 afterAll(() => {
-	vi.unstubAllGlobals();
 	for (const [key, val] of Object.entries(savedEnv)) {
 		if (val === undefined) delete process.env[key];
 		else process.env[key] = val;
@@ -77,6 +80,9 @@ describe("agent-trailers git hook", () => {
 	});
 
 	test("keeps a single claude trailer when amending a commit that already has one", () => {
+		writeFileSync(join(repo, "amend.txt"), "amend\n");
+		git("add", "amend.txt");
+		gitEnv({ CLAUDECODE: "1" }, "commit", "-qm", "initial claude change");
 		gitEnv({ CLAUDECODE: "1" }, "commit", "-q", "--amend", "-m", `claude change\n\n${CLAUDE_TRAILER}`);
 
 		expect(count(lastMsg(), CLAUDE_TRAILER)).toBe(1);
@@ -154,21 +160,27 @@ describe("agent-trailers git hook", () => {
 describe("ensureToken", () => {
 	const staleTime = new Date(Date.now() - 55 * 60_000);
 	let hostsFile;
+	let botsConfig;
 
 	beforeAll(() => {
 		const cache = join(root, "cache", "claude");
 		hostsFile = join(cache, "hosts.yml");
 		mkdirSync(cache, { recursive: true });
-		writeFileSync(hostsFile, "github.com:\n    oauth_token: ghs_cached\n");
 
 		const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-		mkdirSync(join(root, "bots"));
-		writeFileSync(join(root, "bots", "claude.pem"), privateKey.export({ type: "pkcs8", format: "pem" }));
-		writeFileSync(join(root, "bots", "config.json"), JSON.stringify({ bots: { claude: { appId: 1 } } }));
+		const botsDir = join(root, "bots");
+		botsConfig = join(botsDir, "config.json");
+		mkdirSync(botsDir, { recursive: true });
+		writeFileSync(join(botsDir, "claude.pem"), privateKey.export({ type: "pkcs8", format: "pem" }));
+	});
+
+	beforeEach(() => {
+		writeFileSync(hostsFile, "github.com:\n    oauth_token: ghs_cached\n");
+		writeFileSync(botsConfig, JSON.stringify({ bots: { claude: { appId: 1 } } }));
 	});
 
 	test("reuses fresh cache without network calls", async () => {
-		vi.stubGlobal("fetch", () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(() => {
 			throw new Error("no network expected");
 		});
 
@@ -178,7 +190,7 @@ describe("ensureToken", () => {
 	test("discovers installationId via GET then POST when cache is stale and config lacks installationId", async () => {
 		utimesSync(hostsFile, staleTime, staleTime);
 		const calls = [];
-		vi.stubGlobal("fetch", async (url, init) => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
 			calls.push(`${init.method} ${url}`);
 			expect(init.headers.Authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
 			const body = url.endsWith("/app/installations") ? [{ id: 42 }] : { token: "ghs_test" };
@@ -195,9 +207,9 @@ describe("ensureToken", () => {
 
 	test("makes a single POST when stale cache has installationId in config", async () => {
 		const calls = [];
-		writeFileSync(join(root, "bots", "config.json"), JSON.stringify({ bots: { claude: { appId: 1, installationId: 42 } } }));
+		writeFileSync(botsConfig, JSON.stringify({ bots: { claude: { appId: 1, installationId: 42 } } }));
 		utimesSync(hostsFile, staleTime, staleTime);
-		vi.stubGlobal("fetch", async (url, init) => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
 			calls.push(`${init.method} ${url}`);
 			return new Response(JSON.stringify({ token: "ghs_test" }));
 		});
@@ -208,8 +220,11 @@ describe("ensureToken", () => {
 });
 
 describe("checkGh and checkPersonalGh", () => {
-	beforeAll(() => {
-		vi.stubGlobal("fetch", () => {
+	beforeEach(() => {
+		const cache = join(root, "cache", "claude");
+		mkdirSync(cache, { recursive: true });
+		writeFileSync(join(cache, "hosts.yml"), "github.com:\n    oauth_token: ghs_cached\n");
+		vi.spyOn(globalThis, "fetch").mockImplementation(() => {
 			throw new Error("no network expected");
 		});
 	});
@@ -318,29 +333,22 @@ describe("git credential helper", () => {
 		const staleTime = new Date(Date.now() - 55 * 60_000);
 		utimesSync(staleHosts, staleTime, staleTime);
 
-		let thrown;
-		try {
-			execFileSync("git", ["credential", "fill"], {
-				input: "protocol=https\nhost=github.com\n\n",
-				encoding: "utf8",
-				timeout: 5000,
-				stdio: ["pipe", "pipe", "pipe"],
-				env: {
-					...process.env,
-					CLAUDECODE: "1",
-					GIT_TERMINAL_PROMPT: "0",
-					AGENT_GH_CACHE_DIR: staleCache,
-					GH_AGENT_BOTS_DIR: join(root, "missing-bots"),
-					AGENT_CRED_FALLBACK: fallbackScript,
-				},
-			});
-		} catch (err) {
-			thrown = err;
-		}
+		const result = spawnSync("git", ["credential", "fill"], {
+			input: "protocol=https\nhost=github.com\n\n",
+			encoding: "utf8",
+			timeout: 5000,
+			env: {
+				...process.env,
+				CLAUDECODE: "1",
+				GIT_TERMINAL_PROMPT: "0",
+				AGENT_GH_CACHE_DIR: staleCache,
+				GH_AGENT_BOTS_DIR: join(root, "missing-bots"),
+				AGENT_CRED_FALLBACK: fallbackScript,
+			},
+		});
 
-		expect(thrown).toBeDefined();
-		expect(thrown.status).not.toBe(0);
-		expect(thrown.stdout ?? "").not.toMatch(/password=/);
+		expect(result.status).not.toBe(0);
+		expect(result.stdout ?? "").not.toMatch(/password=/);
 	});
 
 	test("falls back to personal helper for human sessions", () => {

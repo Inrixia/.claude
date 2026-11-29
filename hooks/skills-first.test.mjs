@@ -6,18 +6,28 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { loadedSkill, requiredSkills } from "./skills-first.mjs";
 
 const HOOK = join(import.meta.dirname, "skills-first.mjs");
-const SESSION = `test-${Date.now()}`;
+const STATE_DIR = join(tmpdir(), "skills-first");
 
 let root;
 let repo;
 let home;
+let sessionCounter = 0;
+const stateKeys = [];
 
-const run = (tool_name, tool_input, session = SESSION, agent_id) =>
-	spawnSync(process.execPath, [HOOK], {
+const nextSession = () => {
+	const id = `test-${Date.now()}-${++sessionCounter}`;
+	stateKeys.push(id);
+	return id;
+};
+
+const run = (tool_name, tool_input, session, agent_id) => {
+	if (agent_id) stateKeys.push(`${session}-${agent_id}`);
+	return spawnSync(process.execPath, [HOOK], {
 		input: JSON.stringify({ session_id: session, agent_id, tool_name, tool_input }),
 		encoding: "utf8",
 		env: { ...process.env, CLAUDE_CONFIG_DIR: home },
 	}).stdout;
+};
 
 const edit = (file, session) => run("Edit", { file_path: join(repo, file) }, session);
 
@@ -38,8 +48,8 @@ beforeAll(() => {
 
 afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
-	for (const id of [SESSION, `${SESSION}-other`, `${SESSION}-sub`]) {
-		rmSync(join(tmpdir(), "skills-first", id), { force: true });
+	for (const key of stateKeys) {
+		rmSync(join(STATE_DIR, key), { force: true });
 	}
 });
 
@@ -55,42 +65,52 @@ describe("requiredSkills", () => {
 
 describe("skills-first hook", () => {
 	test("blocks code edit before skills load", () => {
-		expect(edit("src/a.ts")).toMatch(/Skill tool: `code-design`, `typescript`/);
+		expect(edit("src/a.ts", nextSession())).toMatch(/Skill tool: `code-design`, `typescript`/);
 	});
 
 	test("never blocks non-code edit", () => {
-		expect(edit("README.md")).toBe("");
+		expect(edit("README.md", nextSession())).toBe("");
 	});
 
 	test("never blocks file outside a git repo", () => {
-		expect(run("Write", { file_path: join(root, "scratch.ts") })).toBe("");
+		expect(run("Write", { file_path: join(root, "scratch.ts") }, nextSession())).toBe("");
 	});
 
 	test("skips skills installed nowhere", () => {
-		expect(edit("lib.rs")).toMatch(/`code-design`\./);
+		expect(edit("lib.rs", nextSession())).toMatch(/`code-design`\./);
 	});
 
 	test("unlocks code edit after Skill tool and SKILL.md read", () => {
-		run("Skill", { skill: "code-design" });
-		run("Read", { file_path: join(repo, ".agents", "skills", "typescript", "SKILL.md") });
+		const session = nextSession();
+		run("Skill", { skill: "code-design" }, session);
+		run("Read", { file_path: join(repo, ".agents", "skills", "typescript", "SKILL.md") }, session);
 
-		expect(edit("src/a.ts")).toBe("");
+		expect(edit("src/a.ts", session)).toBe("");
 	});
 
 	test("requires vitest for test files", () => {
-		expect(edit("src/a.test.ts")).toMatch(/`vitest`/);
+		expect(edit("src/a.test.ts", nextSession())).toMatch(/`vitest`/);
 	});
 
 	test("requires home-installed skill", () => {
-		expect(edit("src/App.tsx")).toMatch(/`react`/);
+		expect(edit("src/App.tsx", nextSession())).toMatch(/`react`/);
 	});
 
 	test("isolates loaded skill state per session", () => {
-		expect(edit("src/a.ts", `${SESSION}-other`)).toMatch(/code-design/);
+		const loadedSession = nextSession();
+		const freshSession = nextSession();
+		run("Skill", { skill: "code-design" }, loadedSession);
+		run("Read", { file_path: join(repo, ".agents", "skills", "typescript", "SKILL.md") }, loadedSession);
+
+		expect(edit("src/a.ts", freshSession)).toMatch(/code-design/);
 	});
 
 	test("requires subagents to load their own skills", () => {
-		expect(run("Edit", { file_path: join(repo, "src/a.ts") }, SESSION, "sub")).toMatch(/code-design/);
+		const session = nextSession();
+		run("Skill", { skill: "code-design" }, session);
+		run("Read", { file_path: join(repo, ".agents", "skills", "typescript", "SKILL.md") }, session);
+
+		expect(run("Edit", { file_path: join(repo, "src/a.ts") }, session, "sub")).toMatch(/code-design/);
 	});
 
 	test("records skill load from relative skills/ path", () => {

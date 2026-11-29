@@ -1,17 +1,26 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { isCodegraphCommand, isSearchCommand } from "./codegraph-first.mjs";
+import { ensureIndexed, isCodegraphCommand, isSearchCommand } from "./codegraph-first.mjs";
 
 const HOOK = join(import.meta.dirname, "codegraph-first.mjs");
-const SESSION = `test-${Date.now()}`;
+const FLAG_DIR = join(tmpdir(), "claude-codegraph-first");
 
 let root;
-let mainRepo;
-let worktree;
+let indexedRepo;
 let plainDir;
+let repoCounter = 0;
+let sessionCounter = 0;
+const sessions = [];
+
+const nextSession = () => {
+	const id = `test-${Date.now()}-${++sessionCounter}`;
+	sessions.push(id);
+	return id;
+};
 
 const run = (input) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(input), encoding: "utf8" }).stdout;
 const pre = (cwd, session, extra = {}) =>
@@ -19,7 +28,7 @@ const pre = (cwd, session, extra = {}) =>
 const isIndexed = (dir) => existsSync(join(dir, ".codegraph", "codegraph.db"));
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, stdio: "ignore" });
 
-const createRepo = (name) => {
+const createRepo = (name = `repo-${++repoCounter}`) => {
 	const dir = join(root, name);
 	mkdirSync(dir);
 	writeFileSync(join(dir, "a.ts"), "export const a = () => 1;\n");
@@ -32,81 +41,81 @@ const createRepo = (name) => {
 
 beforeAll(() => {
 	root = mkdtempSync(join(tmpdir(), "cg-test-"));
-	mainRepo = createRepo("main");
-	worktree = join(mainRepo, ".claude", "worktrees", "wt");
-	git(mainRepo, "worktree", "add", "-q", worktree, "-b", "wt");
+	indexedRepo = createRepo("indexed");
+	ensureIndexed(indexedRepo);
 	plainDir = join(root, "plain");
 	mkdirSync(plainDir);
-}, 15_000);
+}, 30_000);
 
 afterAll(async () => {
-	// codegraph.db appears when init starts; the detached SessionStart init can hold files for a while after
-	for (let i = 0; ; i++) {
-		try {
-			rmSync(root, { recursive: true, force: true });
-			break;
-		} catch (err) {
-			if (i >= 120) throw err;
-			await new Promise((r) => setTimeout(r, 500));
-		}
+	// codegraph.db appears when init starts; the detached SessionStart init can hold files briefly after
+	await rm(root, { recursive: true, force: true, maxRetries: 120, retryDelay: 500 });
+	for (const id of sessions) {
+		rmSync(join(FLAG_DIR, `${id}-main`), { force: true });
 	}
-	rmSync(join(tmpdir(), "claude-codegraph-first", `${SESSION}-main`), { force: true });
-	rmSync(join(tmpdir(), "claude-codegraph-first", `${SESSION}b-main`), { force: true });
 }, 65_000);
 
 describe("codegraph-first", () => {
 	test("indexes an unindexed repo on first search", () => {
-		expect(pre(mainRepo, SESSION)).toMatch(/Built a CodeGraph index/);
-		expect(isIndexed(mainRepo)).toBe(true);
+		const repo = createRepo();
+
+		expect(pre(repo, nextSession())).toMatch(/Built a CodeGraph index/);
+		expect(isIndexed(repo)).toBe(true);
 	});
 
 	test("blocks search in an indexed repo before a CodeGraph call", () => {
-		expect(pre(mainRepo, SESSION)).toMatch(/Query it first/);
+		expect(pre(indexedRepo, nextSession())).toMatch(/Query it first/);
 	});
 
 	test("unlocks search after a CodeGraph call", () => {
-		run({ hook_event_name: "PostToolUse", tool_name: "mcp__codegraph__codegraph_explore", tool_input: {}, cwd: mainRepo, session_id: SESSION });
+		const session = nextSession();
+		run({ hook_event_name: "PostToolUse", tool_name: "mcp__codegraph__codegraph_explore", tool_input: {}, cwd: indexedRepo, session_id: session });
 
-		expect(pre(mainRepo, SESSION)).toBe("");
+		expect(pre(indexedRepo, session)).toBe("");
 	});
 
 	test("gives a nested worktree its own index rather than the parent's", () => {
-		expect(pre(worktree, SESSION)).toMatch(/Built a CodeGraph index for .*wt/);
+		const worktree = join(indexedRepo, ".claude", "worktrees", "wt-nested");
+		git(indexedRepo, "worktree", "add", "-q", worktree, "-b", "wt-nested");
+
+		expect(pre(worktree, nextSession())).toMatch(/Built a CodeGraph index for .*wt-nested/);
 		expect(isIndexed(worktree)).toBe(true);
 	});
 
 	test("leaves non-git directories untouched", () => {
-		expect(pre(plainDir, SESSION)).toBe("");
+		expect(pre(plainDir, nextSession())).toBe("");
 		expect(isIndexed(plainDir)).toBe(false);
 	});
 
 	test("allows non-search Bash commands containing grep", () => {
-		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "npm ls | grep x" }, cwd: mainRepo, session_id: `${SESSION}b` })).toBe("");
+		const session = nextSession();
+		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "npm ls | grep x" }, cwd: indexedRepo, session_id: session })).toBe("");
 	});
 
 	test("blocks search Bash commands before a CodeGraph call", () => {
-		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rg foo" }, cwd: mainRepo, session_id: `${SESSION}b` })).toMatch(/Query it first/);
-		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "cd sub && rg foo" }, cwd: mainRepo, session_id: `${SESSION}b` })).toMatch(/Query it first/);
+		const session = nextSession();
+		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rg foo" }, cwd: indexedRepo, session_id: session })).toMatch(/Query it first/);
+		expect(run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "cd sub && rg foo" }, cwd: indexedRepo, session_id: session })).toMatch(/Query it first/);
 	});
 
 	test("never blocks CodeGraph queries and indexes unindexed mid-session worktrees first", () => {
-		const wt2 = join(mainRepo, ".claude", "worktrees", "wt2");
-		git(mainRepo, "worktree", "add", "-q", wt2, "-b", "wt2");
-		const explore = { hook_event_name: "PreToolUse", tool_name: "mcp__codegraph__codegraph_explore", tool_input: { projectPath: wt2, query: "a" } };
+		const worktree = join(indexedRepo, ".claude", "worktrees", "wt-mid");
+		git(indexedRepo, "worktree", "add", "-q", worktree, "-b", "wt-mid");
+		const explore = { hook_event_name: "PreToolUse", tool_name: "mcp__codegraph__codegraph_explore", tool_input: { projectPath: worktree, query: "a" } };
 
-		expect(run({ ...explore, cwd: mainRepo, session_id: SESSION })).toBe("");
-		expect(isIndexed(wt2)).toBe(true);
+		expect(run({ ...explore, cwd: indexedRepo, session_id: nextSession() })).toBe("");
+		expect(isIndexed(worktree)).toBe(true);
 	});
 
 	test("does nothing on SessionStart for an already indexed repo", () => {
-		expect(run({ hook_event_name: "SessionStart", cwd: mainRepo, session_id: SESSION })).toBe("");
+		expect(run({ hook_event_name: "SessionStart", cwd: indexedRepo, session_id: nextSession() })).toBe("");
 	});
 
 	test("builds index in the background on SessionStart for an unindexed repo", async () => {
-		const repo2 = createRepo("r2");
+		const repo = createRepo();
 
-		expect(run({ hook_event_name: "SessionStart", cwd: repo2, session_id: SESSION })).toMatch(/building in the background/);
-		await expect.poll(() => isIndexed(repo2), { timeout: 30_000, interval: 500 }).toBe(true);
+		expect(run({ hook_event_name: "SessionStart", cwd: repo, session_id: nextSession() })).toMatch(/building in the background/);
+		await expect.poll(() => isIndexed(repo), { timeout: 30_000, interval: 500 }).toBe(true);
 	}, 35_000);
 
 	test("recognizes compound search and codegraph CLI commands", () => {
