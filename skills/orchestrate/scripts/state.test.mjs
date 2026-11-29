@@ -16,17 +16,17 @@ describe("state", () => {
 	});
 
 	test("updates persist and keep earlier fields", () => {
-		updateState((s) => (s.exhausted.codex = null));
+		updateState((s) => (s.exhausted.codex = "2099-02-01T00:00:00Z"));
 		updateState((s) => (s.exhausted["claude-code"] = "2099-01-01T00:00:00Z"));
 
-		expect(readState().exhausted).toEqual({ codex: null, "claude-code": "2099-01-01T00:00:00Z" });
+		expect(readState().exhausted).toEqual({ codex: "2099-02-01T00:00:00Z", "claude-code": "2099-01-01T00:00:00Z" });
 	});
 
 	test("creates the state dir when absent", () => {
 		process.env.ORCHESTRATE_STATE_DIR = join(dir, "nested", "dir");
-		updateState((s) => (s.exhausted.codex = null));
+		updateState((s) => (s.exhausted.codex = "2099-01-01T00:00:00Z"));
 
-		expect(readState().exhausted.codex).toBeNull();
+		expect(readState().exhausted.codex).toBe("2099-01-01T00:00:00Z");
 	});
 
 	test("corrupt file falls back to default so a half-written file cannot break picking", () => {

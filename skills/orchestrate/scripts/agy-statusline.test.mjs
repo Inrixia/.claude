@@ -17,7 +17,7 @@ describe("agy-statusline", () => {
 		const quota = {
 			"gemini-weekly": { remaining_fraction: 0.19, reset_time: "2099-01-01T00:00:00Z" },
 			"3p-weekly": { remaining_fraction: 0.5 },
-			"credits": { remaining_amount: 3 },
+			credits: { remaining_amount: 3 },
 		};
 
 		const { stdout, status } = run(JSON.stringify({ quota }), dir);
@@ -50,11 +50,20 @@ describe("agy-statusline", () => {
 	});
 
 	test("statusLine caches quota in process and returns the line", () => {
-		const dir = newDir();
-		process.env.ORCHESTRATE_STATE_DIR = dir;
+		process.env.ORCHESTRATE_STATE_DIR = newDir();
 
 		expect(statusLine(JSON.stringify({ quota: { x: { remaining_fraction: 0.5 } } }))).toBe("x 50%");
 		expect(statusLine("{}")).toBe("");
 		expect(readState().agyQuota.buckets).toEqual({ x: { remaining_fraction: 0.5 } });
+	});
+
+	test("null bucket entries cannot crash the line or poison the cache", () => {
+		process.env.ORCHESTRATE_STATE_DIR = newDir();
+
+		expect(quotaLine({ gone: null, x: { remaining_fraction: 0.5 } })).toBe("x 50%");
+		expect(statusLine(JSON.stringify({ quota: { gone: null, x: { remaining_fraction: 0.5 } } }))).toBe("x 50%");
+		expect(readState().agyQuota.buckets).toEqual({ x: { remaining_fraction: 0.5 } });
+		expect(statusLine(JSON.stringify({ quota: { gone: null } }))).toBe("");
+		expect(statusLine(JSON.stringify({ quota: "oops" }))).toBe("");
 	});
 });

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { DEFAULT_EXHAUSTED_MS, MAX_USED_PERCENT, isEligible, pickCandidate, poolHealth, poolOf, skipReason } from "./pick.mjs";
 import presets from "./presets.json" with { type: "json" };
-import { MAX_USED_PERCENT, pickCandidate, poolHealth, poolOf, skipReason } from "./pick.mjs";
 
-const { pools } = presets;
+const { pools, tiers } = presets;
 const now = new Date("2026-01-01T00:00:00Z");
 const FUTURE = "2099-01-01T00:00:00Z";
 const PAST = "2000-01-01T00:00:00Z";
@@ -13,7 +13,7 @@ const okLimit = (sessionUsed, weeklyUsed) => ({
 	session: { usedPercent: sessionUsed },
 	weekly: { usedPercent: weeklyUsed },
 });
-const quota = (buckets) => ({ at: "2025-12-31T22:00:00Z", buckets });
+const quota = (buckets, at = "2025-12-31T22:00:00Z") => ({ at, buckets });
 
 describe("poolOf", () => {
 	test.for([
@@ -32,16 +32,13 @@ describe("poolOf", () => {
 });
 
 describe("poolHealth", () => {
-	test("session mark blocks the pool for the whole session", () => {
-		const result = health("codex", { exhausted: { codex: null } });
-
-		expect(result).toEqual({ usable: false, summary: "exhausted until session" });
-	});
-
 	test("mark with a future until blocks, a past until no longer does", () => {
 		const rateLimits = { claude: okLimit(0, 0) };
 
-		expect(health("claude-code", { rateLimits, exhausted: { "claude-code": FUTURE } }).usable).toBe(false);
+		expect(health("claude-code", { rateLimits, exhausted: { "claude-code": FUTURE } })).toEqual({
+			usable: false,
+			summary: `exhausted until ${FUTURE}`,
+		});
 		expect(health("claude-code", { rateLimits, exhausted: { "claude-code": PAST } }).usable).toBe(true);
 	});
 
@@ -56,14 +53,18 @@ describe("poolHealth", () => {
 		const below = health("claude-code", { rateLimits: { claude: okLimit(MAX_USED_PERCENT - 1, 52) } });
 
 		expect(at.usable).toBe(false);
-		expect(below).toEqual({ usable: true, summary: "session 89% weekly 52% used" });
+		expect(below).toMatchObject({ usable: true, summary: "session 89% weekly 52% used" });
 	});
 
 	test("weekly usage over the threshold blocks even when the session is fresh", () => {
 		expect(health("claude-code", { rateLimits: { claude: okLimit(0, 95) } }).usable).toBe(false);
 	});
 
-	test("agy bucket below the floor makes the pool unusable", () => {
+	test("remaining for a rateLimit pool is what the busier window leaves", () => {
+		expect(health("claude-code", { rateLimits: { claude: okLimit(24, 52) } }).remaining).toBeCloseTo(0.48);
+	});
+
+	test("agy bucket below the floor makes the pool unusable and remaining is the tightest bucket", () => {
 		const agyQuota = quota({
 			"gemini-weekly": { remaining_fraction: 0.05, reset_time: FUTURE },
 			"gemini-5h": { remaining_fraction: 0.87, reset_time: FUTURE },
@@ -72,6 +73,7 @@ describe("poolHealth", () => {
 		expect(health("agy-gemini", { agyQuota })).toEqual({
 			usable: false,
 			summary: "gemini-weekly 5% gemini-5h 87% left (statusLine 2h ago)",
+			remaining: 0.05,
 		});
 	});
 
@@ -81,8 +83,18 @@ describe("poolHealth", () => {
 		expect(health("agy-gemini", { agyQuota }).usable).toBe(true);
 	});
 
+	test("agy cache older than the shortest quota window is unknown, so reset-less buckets cannot block forever", () => {
+		const old = new Date(now - DEFAULT_EXHAUSTED_MS - 60_000).toISOString();
+		const agyQuota = quota({ "gemini-weekly": { remaining_fraction: 0.01 } }, old);
+
+		expect(health("agy-gemini", { agyQuota })).toEqual({ usable: true, summary: "quota unknown (no recent statusLine reading)" });
+	});
+
 	test("no statusLine cache is usable instead of blocking all agy workers", () => {
-		expect(health("agy-gemini", {})).toEqual({ usable: true, summary: "quota unknown (no statusLine reading)" });
+		const result = health("agy-gemini", {});
+
+		expect(result).toEqual({ usable: true, summary: "quota unknown (no recent statusLine reading)" });
+		expect(result.remaining).toBeUndefined();
 	});
 
 	test("buckets of the other agy pool do not affect this pool", () => {
@@ -94,54 +106,120 @@ describe("poolHealth", () => {
 	});
 });
 
-describe("pickCandidate", () => {
-	const usable = { usable: true, summary: "" };
-	const role = {
-		candidates: [
-			{ agent: "codex", model: "a" },
-			{ agent: "antigravity", model: "gemini-x" },
-			{ agent: "antigravity", model: "claude-y" },
-		],
-	};
-	const ctx = {
-		pools,
-		installedAgents: ["codex", "antigravity"],
-		selfPool: undefined,
-		health: new Map([
-			["codex", usable],
-			["agy-gemini", usable],
-			["agy-3p", usable],
-		]),
-	};
+describe("isEligible", () => {
+	const model = (tier) => ({ tier });
 
-	test("picks the first candidate", () => {
-		expect(pickCandidate(role, ctx)).toEqual({ candidate: role.candidates[0], pool: "codex" });
+	test("a higher tier may serve a lower-tier role", () => {
+		expect(isEligible({ tier: "mid" }, model("top"), tiers)).toBe(true);
+		expect(isEligible({ tier: "mid" }, model("cheap"), tiers)).toBe(false);
+	});
+
+	test("orchestrator matches only itself, so a top model never runs plan-build", () => {
+		expect(isEligible({ tier: "orchestrator" }, model("orchestrator"), tiers)).toBe(true);
+		expect(isEligible({ tier: "orchestrator" }, model("top"), tiers)).toBe(false);
+		expect(isEligible({ tier: "top" }, model("orchestrator"), tiers)).toBe(false);
+	});
+});
+
+describe("skipReason", () => {
+	const usable = { usable: true, summary: "" };
+	const ctx = { pools, installedAgents: ["antigravity"], health: new Map([["agy-gemini", usable]]) };
+	const gemini = { agent: "antigravity", model: "gemini-4-neon" };
+
+	test("names why a model is rejected and never blames the self pool", () => {
+		const unhealthy = new Map([["agy-gemini", { usable: false, summary: "gemini-5h 2% left" }]]);
+
+		expect(skipReason({ agent: "codex", model: "a" }, ctx)).toBe("codex not installed");
+		expect(skipReason(gemini, { ...ctx, health: unhealthy })).toBe("agy-gemini unusable: gemini-5h 2% left");
+		expect(skipReason(gemini, { ...ctx, selfPool: "agy-gemini" })).toBeUndefined();
+	});
+});
+
+describe("pickCandidate", () => {
+	const usable = (remaining) => ({ usable: true, summary: "", remaining });
+	const baseCtx = (healthByPool, extra = {}) => ({
+		tiers,
+		models: presets.models,
+		pools,
+		installedAgents: ["antigravity"],
+		selfPool: undefined,
+		health: new Map(Object.entries(healthByPool)),
+		...extra,
+	});
+	const build = presets.roles.build;
+	const pickedModel = (role, ctx) => pickCandidate(role, ctx)?.candidate.model;
+
+	test("lowest tier beats a healthier pool", () => {
+		const models = [
+			{ agent: "antigravity", model: "claude-opus-5-5", tier: "top" },
+			{ agent: "antigravity", model: "gemini-3.8-flash", tier: "cheap" },
+		];
+		const ctx = baseCtx({ "agy-gemini": usable(0.2), "agy-3p": usable(0.9) }, { models });
+
+		expect(pickedModel({ tier: "cheap" }, ctx)).toBe("gemini-3.8-flash");
+	});
+
+	test("same tier is broken by the healthier pool", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.2), "agy-3p": usable(0.9) });
+
+		expect(pickedModel(presets.roles.review, ctx)).toBe("claude-opus-5-5");
+		expect(pickedModel(build, baseCtx({ "agy-gemini": usable(0.9), "agy-3p": usable(0.2) }))).toBe("gemini-4-hydrogen");
+	});
+
+	test("unknown remaining ranks below any known value", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(undefined), "agy-3p": usable(0.01) });
+
+		expect(pickedModel(build, ctx)).toBe("claude-sonnet-5-5");
+	});
+
+	test("an equally healthy tie falls back to models order", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.5), "agy-3p": usable(0.5) });
+
+		expect(pickedModel(build, ctx)).toBe("gemini-4-hydrogen");
+	});
+
+	test("a role takes a higher tier when its own tier has no usable pool", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.9), "agy-3p": { usable: false, summary: "" } });
+
+		expect(pickedModel(presets.roles.scout, ctx)).toBe("gemini-3.8-flash");
+		expect(pickedModel(build, baseCtx({ "agy-gemini": { usable: false, summary: "" }, "agy-3p": usable(0.9) }))).toBe("claude-sonnet-5-5");
+	});
+
+	test("self pool ranks after other pools instead of being skipped", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.9), "agy-3p": usable(0.1) }, { selfPool: "agy-gemini" });
+
+		expect(pickedModel(build, ctx)).toBe("claude-sonnet-5-5");
+		expect(pickCandidate(build, ctx).isLastResort).toBe(false);
+	});
+
+	test("self pool still serves the role when it is the only usable pool", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.9), "agy-3p": { usable: false, summary: "" } }, { selfPool: "agy-gemini" });
+
+		expect(pickCandidate(build, ctx)).toMatchObject({ candidate: { model: "gemini-4-hydrogen" }, isLastResort: true });
+	});
+
+	test("avoided pool ranks after every other pool, lowest tier first within the group", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.9), "agy-3p": usable(0.1) }, { avoidPools: ["agy-3p"] });
+
+		expect(pickedModel(presets.roles.review, ctx)).toBe("gemini-4-carbon");
+		expect(pickedModel(build, ctx)).toBe("gemini-4-hydrogen");
+		expect(pickedModel(build, { ...ctx, avoidPools: ["agy-3p", "agy-gemini"] })).toBe("gemini-4-hydrogen");
+	});
+
+	test("fixedEffort omits effort, otherwise the role effort or the override applies", () => {
+		const ctx = baseCtx({ "agy-gemini": usable(0.9), "agy-3p": usable(0.9) });
+
+		expect(pickCandidate(presets.roles.scout, { ...ctx, health: new Map([["agy-3p", usable(1)]]) }).candidate).toEqual({
+			agent: "antigravity",
+			model: "gpt-oss-120b-medium",
+			effort: undefined,
+		});
+		expect(pickCandidate(build, ctx).candidate.effort).toBe("medium");
+		expect(pickCandidate(build, { ...ctx, effort: "high" }).candidate.effort).toBe("high");
+		expect(pickCandidate(presets.roles["plan-build"], ctx).candidate.effort).toBeUndefined();
 	});
 
 	test("skips an agent that is not installed", () => {
-		expect(pickCandidate(role, { ...ctx, installedAgents: ["antigravity"] }).pool).toBe("agy-gemini");
-	});
-
-	test("skips the coordinator's own pool so workers do not drain its quota", () => {
-		expect(pickCandidate(role, { ...ctx, selfPool: "codex" }).pool).toBe("agy-gemini");
-	});
-
-	test("skips an unusable pool", () => {
-		const unhealthy = new Map(ctx.health).set("codex", { usable: false, summary: "" }).set("agy-gemini", { usable: false, summary: "" });
-
-		expect(pickCandidate(role, { ...ctx, health: unhealthy }).pool).toBe("agy-3p");
-	});
-
-	test("skipReason names why each candidate is rejected", () => {
-		const unhealthy = new Map(ctx.health).set("agy-gemini", { usable: false, summary: "gemini-5h 2% left" });
-
-		expect(skipReason(role.candidates[0], { ...ctx, installedAgents: [] })).toBe("codex not installed");
-		expect(skipReason(role.candidates[0], { ...ctx, selfPool: "codex" })).toMatch(/own pool/);
-		expect(skipReason(role.candidates[1], { ...ctx, health: unhealthy })).toBe("agy-gemini unusable: gemini-5h 2% left");
-		expect(skipReason(role.candidates[0], ctx)).toBeUndefined();
-	});
-
-	test("returns undefined when nothing qualifies", () => {
-		expect(pickCandidate(role, { ...ctx, installedAgents: [] })).toBeUndefined();
+		expect(pickCandidate(build, baseCtx({ "agy-gemini": usable(1) }, { installedAgents: [] }))).toBeUndefined();
 	});
 });

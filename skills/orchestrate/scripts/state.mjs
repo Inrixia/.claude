@@ -6,7 +6,7 @@ import { join } from "node:path";
 const stateDir = () => process.env.ORCHESTRATE_STATE_DIR ?? join(tmpdir(), "orca-orchestrate");
 const stateFile = () => join(stateDir(), "state.json");
 
-/** `exhausted` maps pool id to an ISO "until" time, or null for the rest of this session. */
+/** `exhausted` maps pool id to an ISO "until" time; `approvals` maps pool id to the ISO time the user approved it. */
 export const readState = () => {
 	try {
 		return JSON.parse(readFileSync(stateFile(), "utf8"));
