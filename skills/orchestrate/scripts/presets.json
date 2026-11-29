@@ -1,0 +1,54 @@
+{
+	"pools": [
+		{ "id": "claude-code", "agent": "claude", "rateLimit": "claude" },
+		{ "id": "agy-gemini", "agent": "antigravity", "models": "^(gemini|orchestrator)", "agyBuckets": ["gemini-weekly", "gemini-5h"] },
+		{ "id": "agy-3p", "agent": "antigravity", "models": "^(claude|gpt)", "agyBuckets": ["3p-weekly", "3p-5h"] },
+		{ "id": "codex", "agent": "codex", "rateLimit": "codex" }
+	],
+	"roles": {
+		"scout": {
+			"worktree": "current",
+			"rules": "Read-only unless the spec names files you may edit. Never commit.",
+			"candidates": [
+				{ "agent": "antigravity", "model": "gpt-oss-120b-medium" },
+				{ "agent": "antigravity", "model": "gemini-3.8-flash", "effort": "low" },
+				{ "agent": "antigravity", "model": "gemini-4-hydrogen", "effort": "low" }
+			]
+		},
+		"build": {
+			"worktree": "new-child",
+			"rules": "Edit only the files the spec owns. When the check passes, commit on this worktree branch. Never push.",
+			"candidates": [
+				{ "agent": "antigravity", "model": "gemini-4-hydrogen", "effort": "medium" },
+				{ "agent": "antigravity", "model": "claude-sonnet-5-5", "effort": "medium" },
+				{ "agent": "antigravity", "model": "gemini-4-neon", "effort": "medium" }
+			]
+		},
+		"plan-build": {
+			"worktree": "new-child",
+			"rules": "Edit only the files the spec owns. When the check passes, commit on this worktree branch. Never push.",
+			"candidates": [
+				{ "agent": "antigravity", "model": "Orchestrator (Neon)" },
+				{ "agent": "antigravity", "model": "Orchestrator (Carbon)" }
+			]
+		},
+		"review": {
+			"worktree": "current",
+			"rules": "Do not edit files. Report only bugs, regressions and security issues; no style nits. Each finding: path:line, severity, concrete failure scenario (inputs or state, then wrong result).",
+			"candidates": [
+				{ "agent": "antigravity", "model": "gemini-4-carbon", "effort": "high" },
+				{ "agent": "antigravity", "model": "claude-opus-5-5", "effort": "high" },
+				{ "agent": "antigravity", "model": "gemini-4-argon", "effort": "high" }
+			]
+		},
+		"lead": {
+			"worktree": "new-child",
+			"rules": "You are a Lead. Split the work into at most 4 parts that touch disjoint files. Run `odel status`, then start each helper with `odel <role> [--model <id> --effort <level>] <spec.md>` following the orchestrate skill; every helper gets the same report contract. Wait for all helpers to settle, merge their work, run the acceptance check yourself, then commit on this worktree branch (never push). Only if worker-start fails with nested_worker_depth_exceeded may you fall back to define_subagent + invoke_subagent, restricted to Model \"flash_lite\" or \"flash\" (never \"pro\" or \"inherit\").",
+			"candidates": [
+				{ "agent": "antigravity", "model": "gemini-4-neon", "effort": "high" },
+				{ "agent": "antigravity", "model": "claude-sonnet-5-5", "effort": "high" }
+			]
+		}
+	},
+	"contract": "Report contract: the worker_done body IS the report; the coordinator sees nothing else. Write the full report to a file and pass it with --body-file. At most 30 lines: outcome; findings or changes as plain path:line (no markdown links); the check command you ran and its result; open blockers. No prose summary, no file dumps, no restating the task."
+}
