@@ -43,6 +43,7 @@ git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/creden
 - `codegraph-first.mjs`: requires one CodeGraph query per session before grep/find in indexed repos.
 - `git-guardrails.mjs`: asks for confirmation before `reset --hard`, `clean -f`, `checkout .`/`restore .`, `switch --discard-changes`, `branch -D` and force push (`--force-with-lease` allowed).
 - `prettier-format.mjs`: formats edited files.
+- `skills-first.mjs`: denies a code edit in a git repo until the session has loaded `code-design` plus the file's language skills (`typescript`, `react`, `rust`, `vitest` for tests). Loads count via the Skill tool or a `SKILL.md` read; skills installed nowhere are not required.
 
 ## Shared with Antigravity
 
@@ -50,7 +51,7 @@ git config --global --add credential.helper '!sh "$HOME/.claude/git-hooks/creden
 
 - `~/.gemini/GEMINI.md` includes `rules/core.md`.
 - `~/.gemini/config/skills.json` loads the skills above from `skills/`.
-- The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs` and `hooks/agent-gh-token.mjs`.
+- The `claude-parity` plugin's PreToolUse hook imports `hooks/git-guardrails.mjs`, `hooks/agent-gh-token.mjs` and `hooks/skills-first.mjs`.
 
 Repos vendor skills from this repo into `.agents/skills/` with `.agents/update-skills.mjs` (list in `package.json` `agentSkills`); `skills/agents-bootstrap` sets that up. Generic guidance goes in a skill here, not in each repo's `AGENTS.md`.
 

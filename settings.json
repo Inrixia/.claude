@@ -212,6 +212,27 @@
         ]
       },
       {
+        "matcher": "^(Skill|Edit|Write|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/skills-first.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Read(**/SKILL.md)",
+            "command": "'C:/Program Files/nodejs/node.exe' \"$HOME/.claude/hooks/skills-first.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "*",
         "hooks": [
           {
