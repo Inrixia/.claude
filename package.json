@@ -2,9 +2,12 @@
   "name": "claude-config",
   "private": true,
   "scripts": {
-    "test": "vitest run --dir hooks"
+    "test": "vitest run --dir hooks",
+    "test:coverage": "vitest run --dir hooks --coverage",
+    "test:coverage:ci": "vitest run --dir hooks --coverage --reporter=default --reporter=json --outputFile.json=coverage/test-results.json"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
     "vitest": "5.1.2"
   }
 }

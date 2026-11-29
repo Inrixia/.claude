@@ -9,6 +9,8 @@
 !/keybindings.json
 !/package.json
 !/package-lock.json
+!/vitest.config.mjs
+!/.github/
 !/rules/
 !/hooks/
 !/agents/
