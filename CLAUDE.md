@@ -16,7 +16,7 @@ Index every git repo + worktree. Overrides "indexing is the user's decision" / "
 - Hook blocks Grep/Glob/`rg`/`grep`/`fd`/`find` in git repo until CodeGraph queried once per session. Query first.
 
 ## Config layout
-Shared Claude + Antigravity rules: `~/.claude/rules/*.md` (agi includes them from `~/.gemini/GEMINI.md`). Shared skills: `~/.claude/skills/{typescript,vitest,react,rust,review,code-design,agents-bootstrap}` (agi loads them via `~/.gemini/config/skills.json`; repos vendor them into `.agents/skills/`, set up by `agents-bootstrap`). Generic guidance goes in a shared skill, not a repo's `AGENTS.md`. Claude-only rules stay here. `~/.claude` and `~/.gemini` are git repos: commit config changes there when asked.
+Shared Claude + Antigravity rules: `~/.claude/rules/*.md` (agi includes them from `~/.gemini/GEMINI.md`). Shared skills: `~/.claude/skills/{typescript,vitest,react,rust,review,code-design,code-readability,agents-bootstrap}` (agi loads them via `~/.gemini/config/skills.json`; repos vendor them into `.agents/skills/`, set up by `agents-bootstrap`). Generic guidance goes in a shared skill, not a repo's `AGENTS.md`. Claude-only rules stay here. `~/.claude` and `~/.gemini` are git repos: commit config changes there when asked.
 
 ## Plugins
 - TS/JS definitions, references, type errors: `LSP` before reading whole files.
@@ -44,9 +44,9 @@ Ultracave for replies and thinking. Thinking: decide once, no re-deliberation (d
   - `scout` (hydrogen low, current): >3 unknown files, logs/test output >200 lines, web/docs research, dep/version audit, mechanical edit >2 files.
   - `build` (hydrogen high) / `build-neon` (neon medium), new child worktree each: 2+ independent multi-file slices. `-- --setup skip` if no fresh install needed. Merge when settled, run final check.
   - `swarm` (neon lead + hydrogen helpers): only if fully specced, splits cleanly by file, acceptance tests exist before start. Else flat `build`, Claude sole lead.
-  - `review` (carbon high): When I ask for PR/release/security review, or after 2-strike fix failure. Spec: criteria (`code-design` + language skill + intent) + raw `git diff` + test output as file paths, never your summary. Max 2 fix rounds.
+  - `review` (carbon high): When I ask for PR/release/security review, or after 2-strike fix failure. Spec: criteria (`code-design` + `code-readability` + language skill + intent) + raw `git diff` + test output as file paths, never your summary. Max 2 fix rounds.
 - **Stay inline:** ≤3 known files, one `codegraph_explore`/`rg`, ≤20-line edit in context, back-and-forth with me.
-- **Verify correctness by checks, design by reading.** Accept correctness on worker check evidence; rerun only final integration check or evidence with gap/contradiction. Checks cannot see design: read every worker diff against `code-design` and send design fixes back before merging. Fixes to same worker: `orca orchestration send --to dispatch:<id> --subject <topic> --body-file <path>`, not cold spawn.
+- **Verify correctness by checks, design by reading.** Accept correctness on worker check evidence; rerun only final integration check or evidence with gap/contradiction. Checks cannot see design or readability: read every worker diff against `code-design` and `code-readability` and send fixes back before merging. Fixes to same worker: `orca orchestration send --to dispatch:<id> --subject <topic> --body-file <path>`, not cold spawn.
 - **Fallback:** Orca unreachable or `odel` fails twice: stop and report, don't inline. Explore/general-purpose/claude subagents denied (burn Claude quota).
 - Agent always `antigravity`.
 - Large context or after first compaction: offer `.claude/HANDOFF.md`, continue fresh.

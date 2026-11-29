@@ -12,14 +12,14 @@
 - No numbers in comments, commits or PRs unless they are a code constraint or a measurement with its source. No `~45ms`, no "roughly 30%".
 
 ## Work
-- Before writing, refactoring or reviewing code, load `code-design` plus the language skill (`typescript`, `react`, `rust`; `vitest` for tests) and apply them. A hook denies code edits until they are loaded. Read a skill's `references/` file when its trigger matches the task.
-- Design beats diff size: `code-design` ownership and reuse rules (extend the owner, extract the third copy, `static from` construction) win over the smallest change. Smallest change is measured once the design is right.
+- Before writing, refactoring or reviewing code, load `code-design`, `code-readability` and the language skill (`typescript`, `react`, `rust`; `vitest` for tests) and apply them. A hook denies code edits until they are loaded. Read a skill's `references/` file when its trigger matches the task.
+- Design beats diff size: `code-design` ownership and reuse rules (extend the owner, extract the third copy, `static from` construction) win over the smallest change, and so does `code-readability` (a named const or a blank line is worth its line). Smallest change is measured once the design is right.
 - New classes, public APIs or module layout: weigh two shapes once against `code-design`, then commit to one.
 - Bugs: find the root cause and fix it where it originates, once, in shared code. No sleeps, retries, special cases or catch-and-ignore to hide a symptom. Details: `review` skill.
 - Never silence checks to get green: no new `@ts-expect-error`, `eslint-disable`, `#[allow]`, `.skip`, loosened config or deleted assertions unless asked.
 - JS/TS tests use Vitest. Rust uses cargo test. Follow the repo's existing test setup first.
 - Done = smallest relevant check (typecheck, test, build or run) passed on the change, output shown. No check possible: say so.
-- Before reporting done, read your own `git diff` as a reviewer against `code-design`, the language skill and the `review` checklist's diff hygiene. Fix what you find first.
+- Before reporting done, read your own `git diff` as a reviewer against `code-design`, `code-readability`, the language skill and the `review` checklist's diff hygiene. Fix what you find first.
 - Same fix fails twice: stop, report attempts, re-plan. No third blind patch.
 
 ## Git

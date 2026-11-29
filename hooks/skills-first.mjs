@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Blocks code edits in a git repo until the agent has loaded code-design and the file's language skills.
+// Blocks code edits in a git repo until the agent has loaded code-design, code-readability and the file's language skills.
 // Claude: PreToolUse on Skill, Read, Edit|Write|MultiEdit (Read records only SKILL.md paths).
 // Antigravity: ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs imports recordLoad/checkEdit.
 // Loaded skill names persist per agent in $TMPDIR/skills-first/<agent key>.
@@ -15,7 +15,7 @@ const CODE = /\.(c|cc|cpp|cs|go|h|hpp|java|kt|lua|py|rb|rs|swift|zig|[cm]?[jt]sx
 /** Skills an edit to file needs, in load order. */
 export function requiredSkills(file) {
 	if (!CODE.test(file)) return [];
-	const skills = ["code-design"];
+	const skills = ["code-design", "code-readability"];
 	if (/\.[cm]?tsx?$/i.test(file)) skills.push("typescript");
 	if (/\.[jt]sx$/i.test(file)) skills.push("react");
 	if (/\.rs$/i.test(file)) skills.push("rust");

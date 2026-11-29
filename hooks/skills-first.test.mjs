@@ -28,8 +28,8 @@ const run = (tool_name, tool_input, session = s, agent_id) =>
 const edit = (file, session) => run("Edit", { file_path: join(repo, file) }, session);
 
 try {
-	assert.deepEqual(requiredSkills("a/b.test.tsx"), ["code-design", "typescript", "react", "vitest"]);
-	assert.deepEqual(requiredSkills("lib.rs"), ["code-design", "rust"]);
+	assert.deepEqual(requiredSkills("a/b.test.tsx"), ["code-design", "code-readability", "typescript", "react", "vitest"]);
+	assert.deepEqual(requiredSkills("lib.rs"), ["code-design", "code-readability", "rust"]);
 	assert.deepEqual(requiredSkills("README.md"), [], "non-code needs no skill");
 
 	assert.match(edit("src/a.ts"), /Skill tool: `code-design`, `typescript`/, "code edit blocked before skills load");
