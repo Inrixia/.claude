@@ -1,0 +1,59 @@
+{
+	"tiers": ["cheap", "mid", "high", "top"],
+	"pools": [
+		{ "id": "claude-code", "agent": "claude", "rateLimit": "claude" },
+		{ "id": "agy-gemini", "agent": "antigravity", "models": "^(gemini|orchestrator)", "agyBuckets": ["gemini-weekly", "gemini-5h"] },
+		{ "id": "agy-3p", "agent": "antigravity", "models": "^(claude|gpt)", "agyBuckets": ["3p-weekly", "3p-5h"] },
+		{ "id": "codex", "agent": "codex", "rateLimit": "codex" }
+	],
+	"models": [
+		{ "agent": "antigravity", "model": "gemini-3.8-flash", "tier": "cheap" },
+		{ "agent": "antigravity", "model": "gpt-oss-120b-medium", "tier": "cheap", "fixedEffort": true },
+		{ "agent": "antigravity", "model": "gemini-4-hydrogen", "tier": "mid" },
+		{ "agent": "antigravity", "model": "claude-sonnet-5-5", "tier": "mid" },
+		{ "agent": "antigravity", "model": "gemini-4-neon", "tier": "high" },
+		{ "agent": "antigravity", "model": "gemini-4-carbon", "tier": "top" },
+		{ "agent": "antigravity", "model": "gemini-4-argon", "tier": "top" },
+		{ "agent": "antigravity", "model": "claude-opus-5-5", "tier": "top" },
+		{ "agent": "antigravity", "model": "Orchestrator (Neon)", "tier": "orchestrator", "fixedEffort": true },
+		{ "agent": "antigravity", "model": "Orchestrator (Carbon)", "tier": "orchestrator", "fixedEffort": true }
+	],
+	"roles": {
+		"scout": {
+			"worktree": "current",
+			"tier": "cheap",
+			"effort": "low",
+			"rules": "Read-only unless the spec names files you may edit. Never commit."
+		},
+		"build": {
+			"worktree": "new-child",
+			"tier": "mid",
+			"effort": "medium",
+			"rules": "Edit only the files the spec owns. When the check passes, commit on this worktree branch. Never push."
+		},
+		"plan-build": {
+			"worktree": "new-child",
+			"tier": "orchestrator",
+			"rules": "Edit only the files the spec owns. When the check passes, commit on this worktree branch. Never push."
+		},
+		"review": {
+			"worktree": "current",
+			"tier": "high",
+			"effort": "medium",
+			"rules": "Do not edit files. Review only the change in the diff file the spec names: read the diff first, then open other files only to confirm a specific suspected bug. Do not run the test suite or builds; the spec supplies their output. Run at most one targeted command per finding, only to confirm it. Report only bugs, regressions and security issues, no style nits, at most 10 findings, most severe first. Each finding: path:line, severity, concrete failure scenario (inputs or state, then wrong result). Stop once the diff is covered; do not explore beyond it."
+		},
+		"review-deep": {
+			"worktree": "current",
+			"tier": "top",
+			"effort": "high",
+			"rules": "Do not edit files. Review only the change in the diff file the spec names: read the diff first, then open other files only to confirm a specific suspected bug. Do not run the test suite or builds; the spec supplies their output. Run at most one targeted command per finding, only to confirm it. Report only bugs, regressions and security issues, no style nits, at most 10 findings, most severe first. Each finding: path:line, severity, concrete failure scenario (inputs or state, then wrong result). Stop once the diff is covered; do not explore beyond it."
+		},
+		"lead": {
+			"worktree": "new-child",
+			"tier": "high",
+			"effort": "high",
+			"rules": "You are a Lead. Split the work into at most 4 parts that touch disjoint files. Run `odel status`, then start each helper with `odel <role> [--model <id> --effort <level>] <spec.md> -- --from <your_orca_session_id>` following the orchestrate skill (nested starts must name your Orca session); every helper gets the same report contract. If you are a Claude or GPT model, pass `--self agy-3p`. Wait for all helpers to settle, merge their work, run the acceptance check yourself, then commit on this worktree branch (never push). Only if worker-start fails with nested_worker_depth_exceeded may you fall back to define_subagent + invoke_subagent, restricted to Model \"flash_lite\" or \"flash\" (never \"pro\" or \"inherit\")."
+		}
+	},
+	"contract": "Report contract: the worker_done body IS the report; the coordinator sees nothing else. Write the full report to a file and pass it with --body-file. At most 30 lines: outcome; findings or changes as plain path:line (no markdown links); the check command you ran and its result; open blockers. No prose summary, no file dumps, no restating the task."
+}

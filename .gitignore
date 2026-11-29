@@ -28,6 +28,7 @@
 !/skills/code-design/
 !/skills/code-readability/
 !/skills/agents-bootstrap/
+!/skills/orchestrate/
 
 *.bak
 *.bak.*

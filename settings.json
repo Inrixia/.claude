@@ -126,7 +126,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Delegate? >3 unknown files, >200 lines output, web/docs, dep audit, edits >2 files: odel scout. 2+ independent slices: odel build. Then end turn.'",
+            "command": "echo 'Delegate? Reads/research/mechanical: odel scout. Independent slices: odel build. Multi-step: odel plan-build. Load orchestrate first. Then end turn.'",
             "timeout": 5
           }
         ]
