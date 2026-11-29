@@ -20,6 +20,7 @@ How code is reviewed. Apply to new code and to code you touch. The repo's `AGENT
 - Public state beats accessor ceremony. Pass a value once; if the callee already holds it, read it from there.
 - Cache a derived value only when the cost is real.
 - Inline a function called once, unless that bloats the file. Extract only what is large or generic enough to reuse: `Class.stepName.ts` beside the class, `stepName.ts` for a standalone helper.
+- Functions are arrow consts (`const name = (args) => ...`), not `function` declarations. Use `function` only where it needs `this`, a generator, or hoisting above its first use. Class methods stay methods.
 - One class per file, named for its role. A class spanning several files gets a folder.
 - A file over 200 lines holding more than one function is worth splitting.
 - Await what you start. Feature-detect platform APIs that may be missing.
