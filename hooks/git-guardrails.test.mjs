@@ -1,8 +1,7 @@
-// Run: node ~/.claude/hooks/git-guardrails.test.mjs
-import assert from "node:assert/strict";
+import { describe, expect, test } from "vitest";
 import { check, checkPersonalGit } from "./git-guardrails.mjs";
 
-const ask = [
+const ASK = [
 	"git reset --hard",
 	"git reset --hard HEAD~1",
 	"git -C ../other reset --hard origin/main",
@@ -39,7 +38,8 @@ const ask = [
 	"echo $(git reset --hard)",
 	"git fetch && git reset --hard @{u}",
 ];
-const allow = [
+
+const ALLOW = [
 	"git status",
 	"git reset",
 	"git reset --soft HEAD~1",
@@ -73,7 +73,7 @@ const allow = [
 	"rg -n 'git reset --hard' docs",
 ];
 
-const deny = [
+const DENY_PERSONAL = [
 	"git -c credential.helper= push",
 	'git -c "credential.helper=manager" push',
 	"git -ccredential.helper= push",
@@ -81,7 +81,8 @@ const deny = [
 	"cd repo && git -C x -c credential.helper= fetch",
 	"sh -c 'git -c credential.helper= fetch'",
 ];
-const notDenied = [
+
+const NOT_DENIED_PERSONAL = [
 	"git push",
 	"git -c user.name=x commit",
 	'git commit -m "Deny git -c credential.* overrides"',
@@ -89,8 +90,24 @@ const notDenied = [
 	"rg -n 'git -c credential.' hooks",
 ];
 
-for (const cmd of ask) assert.ok(check(cmd), `expected ask: ${cmd}`);
-for (const cmd of allow) assert.equal(check(cmd), null, `expected allow: ${cmd}`);
-for (const cmd of deny) assert.ok(checkPersonalGit(cmd), `expected deny: ${cmd}`);
-for (const cmd of [...allow, ...notDenied]) assert.equal(checkPersonalGit(cmd), null, `expected no deny: ${cmd}`);
-console.log(`ok ${ask.length + allow.length + deny.length} cases`);
+describe("git-guardrails", () => {
+	describe("check", () => {
+		test.for(ASK)("asks confirmation for destructive command: %s", (cmd) => {
+			expect(check(cmd)).toBeTruthy();
+		});
+
+		test.for(ALLOW)("allows safe command: %s", (cmd) => {
+			expect(check(cmd)).toBeNull();
+		});
+	});
+
+	describe("checkPersonalGit", () => {
+		test.for(DENY_PERSONAL)("denies credential override: %s", (cmd) => {
+			expect(checkPersonalGit(cmd)).toBeTruthy();
+		});
+
+		test.for([...ALLOW, ...NOT_DENIED_PERSONAL])("does not deny: %s", (cmd) => {
+			expect(checkPersonalGit(cmd)).toBeNull();
+		});
+	});
+});

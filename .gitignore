@@ -7,6 +7,8 @@
 !/CLAUDE.md
 !/settings.json
 !/keybindings.json
+!/package.json
+!/package-lock.json
 !/rules/
 !/hooks/
 !/agents/
