@@ -1,8 +1,7 @@
-// Run: node ~/.claude/hooks/bash-file-io.test.mjs
-import assert from "node:assert/strict";
+import { describe, expect, test } from "vitest";
 import { check } from "./bash-file-io.mjs";
 
-const deny = [
+const DENIED = [
 	"cat src/index.ts",
 	'cat "a b.txt"',
 	"cat package.json | jq .version",
@@ -20,7 +19,8 @@ const deny = [
 	"python - <<'EOF'\nfrom pathlib import Path\nPath('a').write_text('x')\nEOF",
 	"node -e \"require('fs').writeFileSync('a','b')\"",
 ];
-const allow = [
+
+const ALLOWED = [
 	"git log --oneline | head -20",
 	"rg -n foo src | head",
 	"npm test 2>&1 | tail -n 30",
@@ -40,6 +40,12 @@ const allow = [
 	"FOO=1 npm test",
 ];
 
-for (const cmd of deny) assert.ok(check(cmd), `expected deny: ${cmd}`);
-for (const cmd of allow) assert.equal(check(cmd), null, `expected allow: ${cmd}`);
-console.log(`ok ${deny.length + allow.length} cases`);
+describe("bash-file-io", () => {
+	test.for(DENIED)("denies shell file I/O: %s", (cmd) => {
+		expect(check(cmd)).toBeTruthy();
+	});
+
+	test.for(ALLOWED)("allows non-file-I/O command: %s", (cmd) => {
+		expect(check(cmd)).toBeNull();
+	});
+});

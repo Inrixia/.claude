@@ -14,7 +14,7 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 | `skills/code-design` | Language-agnostic code design and smells: reuse, ownership, construction, errors, layout. |
 | `skills/code-readability` | Language-agnostic readability: naming, explaining consts, line shape, blank-line paragraphs, flow, comments. |
 | `skills/agents-bootstrap` | Sets up or audits a repo's `AGENTS.md` and vendored skills (`.agents/update-skills.mjs`). |
-| `hooks/` | PreToolUse/PostToolUse hooks. Each `*.test.mjs` runs with `node <file>`. |
+| `hooks/` | PreToolUse/PostToolUse hooks. Run `npm test` after `npm i` in a worktree or clone (the live config dir never needs it). |
 | `git-hooks/agent-trailers.sh` | Global git config hook: adds the agent's bot trailer to commits made from an agent shell (`CLAUDECODE`/`ANTIGRAVITY_AGENT`). |
 | `git-hooks/credential.sh` | Global git credential helper: authenticates agent HTTPS `github.com` pushes/fetches as the bot; passes humans and other hosts through to GCM. |
 | `hooks/agent-gh-token.mjs` | Keeps a GitHub App installation token in the agent's `GH_CONFIG_DIR` so `gh` and `git` act as the bot. |

@@ -10,28 +10,41 @@ import { findUp } from "./findUp.mjs";
 import { preToolUseDecision } from "./preToolUseDecision.mjs";
 
 const STATE_DIR = join(tmpdir(), "skills-first");
-const CODE = /\.(c|cc|cpp|cs|go|h|hpp|java|kt|lua|py|rb|rs|swift|zig|[cm]?[jt]sx?)$/i;
+const CODE_FILE = /\.(c|cc|cpp|cs|go|h|hpp|java|kt|lua|py|rb|rs|swift|zig|[cm]?[jt]sx?)$/i;
+const TYPESCRIPT_FILE = /\.[cm]?tsx?$/i;
+const REACT_FILE = /\.[jt]sx$/i;
+const RUST_FILE = /\.rs$/i;
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/i;
+const SKILL_MD_PATH = /[\\/]skills[\\/]([\w-]+)[\\/]SKILL\.md$/i;
+const INVALID_KEY_CHARS = /[^\w.-]/g;
 
 /** Skills an edit to file needs, in load order. */
 export function requiredSkills(file) {
-	if (!CODE.test(file)) return [];
+	if (!CODE_FILE.test(file)) return [];
+
 	const skills = ["code-design", "code-readability"];
-	if (/\.[cm]?tsx?$/i.test(file)) skills.push("typescript");
-	if (/\.[jt]sx$/i.test(file)) skills.push("react");
-	if (/\.rs$/i.test(file)) skills.push("rust");
-	if (/\.(test|spec)\.[cm]?[jt]sx?$/i.test(file)) skills.push("vitest");
+	if (TYPESCRIPT_FILE.test(file)) skills.push("typescript");
+	if (REACT_FILE.test(file)) skills.push("react");
+	if (RUST_FILE.test(file)) skills.push("rust");
+	if (TEST_FILE.test(file)) skills.push("vitest");
 	return skills;
 }
 
 /** Skill name loaded by a Skill-tool call (`skill`) or a SKILL.md read (`path`), else null. */
-export const loadedSkill = ({ skill, path }) =>
-	skill ? skill.split(":").at(-1) : (/[\\/]skills[\\/]([\w-]+)[\\/]SKILL\.md$/i.exec(path ?? "")?.[1] ?? null);
+export function loadedSkill({ skill, path }) {
+	if (skill) return skill.split(":").at(-1);
+	return SKILL_MD_PATH.exec(path ?? "")?.[1] ?? null;
+}
 
-const stateFile = (agentKey) => join(STATE_DIR, String(agentKey || "default").replace(/[^\w.-]/g, "_"));
+const stateFile = (agentKey) => {
+	const safeKey = String(agentKey || "default").replace(INVALID_KEY_CHARS, "_");
+	return join(STATE_DIR, safeKey);
+};
 
 export function recordLoad(agentKey, load) {
 	const name = loadedSkill(load);
 	if (!name) return;
+
 	mkdirSync(STATE_DIR, { recursive: true });
 	appendFileSync(stateFile(agentKey), `${name}\n`);
 }
@@ -41,22 +54,25 @@ export function checkEdit(agentKey, file, agent) {
 	const target = resolve(file);
 	const root = findUp(dirname(target), ".git");
 	if (!root) return null;
+
 	const state = stateFile(agentKey);
 	const loaded = existsSync(state) ? readFileSync(state, "utf8").split("\n") : [];
 	const home = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+
 	// Repo-vendored copy first: it is the version the repo pins. Skills installed nowhere are not required.
 	const missing = requiredSkills(target)
 		.filter((name) => !loaded.includes(name))
-		.map((name) => ({
-			name,
-			path: [join(root, ".agents", "skills", name, "SKILL.md"), join(home, "skills", name, "SKILL.md")].find(existsSync),
-		}))
-		.filter((s) => s.path);
+		.map((name) => {
+			const vendoredPath = join(root, ".agents", "skills", name, "SKILL.md");
+			const installedPath = join(home, "skills", name, "SKILL.md");
+			return { name, path: [vendoredPath, installedPath].find(existsSync) };
+		})
+		.filter((skill) => skill.path);
 	if (!missing.length) return null;
-	const how =
-		agent === "claude"
-			? `Skill tool: ${missing.map((s) => `\`${s.name}\``).join(", ")}`
-			: `view_file each: ${missing.map((s) => s.path).join(", ")}`;
+
+	const skillToolCall = `Skill tool: ${missing.map((skill) => `\`${skill.name}\``).join(", ")}`;
+	const filesToView = `view_file each: ${missing.map((skill) => skill.path).join(", ")}`;
+	const how = agent === "claude" ? skillToolCall : filesToView;
 	return `Load the house skills for ${basename(target)} before editing it: ${how}. Apply them to this change; edits unlock once loaded.`;
 }
 
@@ -64,6 +80,7 @@ if (import.meta.main) {
 	let raw = "";
 	for await (const chunk of process.stdin) raw += chunk;
 	const { session_id, agent_id, tool_name, tool_input = {} } = JSON.parse(raw || "{}");
+
 	// Subagents share the parent's session_id but not its context.
 	const agentKey = agent_id ? `${session_id}-${agent_id}` : session_id;
 	if (tool_name === "Skill" || tool_name === "Read") {
