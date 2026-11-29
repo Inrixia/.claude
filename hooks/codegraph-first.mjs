@@ -28,44 +28,49 @@ for await (const chunk of process.stdin) raw += chunk;
 const { hook_event_name: event, tool_name: tool, tool_input: args = {}, cwd, session_id, agent_id } = JSON.parse(raw);
 
 const flagDir = join(tmpdir(), "claude-codegraph-first");
-const flag = join(flagDir, `${session_id}-${agent_id ?? "main"}`);
+const flagFile = join(flagDir, `${session_id}-${agent_id ?? "main"}`);
 
 if (event === "SessionStart") {
-	const git = findUp(resolve(cwd), ".git");
-	if (!git || existsSync(join(git, DB)) || !existsSync(CLI)) process.exit(0);
-	const [cmd, cliArgs, opts] = codegraph("init", "-y", "--local-only", git);
-	spawn(cmd, cliArgs, { ...opts, detached: true }).unref();
-	console.log(
-		JSON.stringify({
-			hookSpecificOutput: {
-				hookEventName: "SessionStart",
-				additionalContext: `CodeGraph index for ${git} is building in the background (seconds). Use ${howTo(git)}.`,
-			},
-		}),
-	);
-	process.exit(0);
-}
+	const gitRoot = findUp(resolve(cwd), ".git");
+	if (!gitRoot || existsSync(join(gitRoot, DB)) || !existsSync(CLI)) process.exit(0);
 
-if (event === "PostToolUse") {
-	if (tool.startsWith("mcp__codegraph__") || (tool === "Bash" && CODEGRAPH_CMD.test(args.command ?? ""))) {
-		mkdirSync(flagDir, { recursive: true });
-		writeFileSync(flag, "");
-	}
+	const [bin, cliArgs, spawnOpts] = codegraph("init", "-y", "--local-only", gitRoot);
+	spawn(bin, cliArgs, { ...spawnOpts, detached: true }).unref();
+
+	const additionalContext = `CodeGraph index for ${gitRoot} is building in the background (seconds). Use ${howTo(gitRoot)}.`;
+	console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
 	process.exit(0);
 }
 
 const command = args.command ?? "";
-const query = tool.startsWith("mcp__codegraph__") || (tool === "Bash" && CODEGRAPH_CMD.test(command));
-if (tool === "Bash" && !query && !SEARCH_CMD.test(command)) process.exit(0);
+const isQuery = tool.startsWith("mcp__codegraph__") || (tool === "Bash" && CODEGRAPH_CMD.test(command));
+
+if (event === "PostToolUse") {
+	if (isQuery) {
+		mkdirSync(flagDir, { recursive: true });
+		writeFileSync(flagFile, "");
+	}
+	process.exit(0);
+}
+
+if (tool === "Bash" && !isQuery && !SEARCH_CMD.test(command)) process.exit(0);
 
 const target = resolve(cwd, args.projectPath ?? args.path ?? ".");
-const git = findUp(target, ".git");
-if (git && !existsSync(join(git, DB))) {
-	const built = existsSync(CLI) && spawnSync(...codegraph("init", "-y", "--local-only", git)).status === 0;
-	if (built && !query) preToolUseDecision("deny", `Built a CodeGraph index for ${git} just now. Query it first: ${howTo(git)}.`);
+const gitRoot = findUp(target, ".git");
+
+if (gitRoot && !existsSync(join(gitRoot, DB))) {
+	const isBuilt = existsSync(CLI) && spawnSync(...codegraph("init", "-y", "--local-only", gitRoot)).status === 0;
+	if (isBuilt && !isQuery) {
+		const reason = `Built a CodeGraph index for ${gitRoot} just now. Query it first: ${howTo(gitRoot)}.`;
+		preToolUseDecision("deny", reason);
+	}
 	process.exit(0); // queries run against the new index; failed builds fail open
 }
-if (query) process.exit(0);
-const root = git ?? findUp(target, DB);
-if (!root || existsSync(flag)) process.exit(0);
-preToolUseDecision("deny", `CodeGraph index at ${root}. Query it first: ${howTo(root)}. Grep/Glob unlock for the rest of the session after one CodeGraph call.`);
+
+if (isQuery) process.exit(0);
+
+const indexRoot = gitRoot ?? findUp(target, DB);
+if (!indexRoot || existsSync(flagFile)) process.exit(0);
+
+const reason = `CodeGraph index at ${indexRoot}. Query it first: ${howTo(indexRoot)}. Grep/Glob unlock for the rest of the session after one CodeGraph call.`;
+preToolUseDecision("deny", reason);
