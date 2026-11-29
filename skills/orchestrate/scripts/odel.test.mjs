@@ -33,6 +33,13 @@ describe("parseArgs", () => {
 		expect(parseArgs(["build", "a.md", "--agent", "claude"]).flags.agent).toBe("claude");
 	});
 
+	test("--worktree takes a selector value instead of treating it as a spec", () => {
+		const parsed = parseArgs(["review", "--worktree", "path:/w/x", "a.md"]);
+
+		expect(parsed.flags.worktree).toBe("path:/w/x");
+		expect(parsed.positionals).toEqual(["a.md"]);
+	});
+
 	test("unknown flag throws instead of being passed to orca as a spec", () => {
 		expect(() => parseArgs(["build", "--bogus", "a.md"])).toThrow(/unknown flag --bogus/);
 	});
@@ -61,7 +68,7 @@ describe("workerStartArgs", () => {
 	const candidate = { agent: "antigravity", model: "gemini-4-neon", effort: "medium" };
 
 	test("new-child names the worktree and passes effort and extra flags", () => {
-		const args = workerStartArgs({ ...base, role: presets.roles.build, candidate });
+		const args = workerStartArgs({ ...base, worktree: "new-child", candidate });
 
 		expect(args).toEqual([
 			...["orchestration", "worker-start", "--environment", "local", "--agent", "antigravity"],
@@ -71,10 +78,17 @@ describe("workerStartArgs", () => {
 	});
 
 	test("current worktree gets no --name and a missing effort is omitted", () => {
-		const args = workerStartArgs({ ...base, role: presets.roles.scout, candidate: { agent: "antigravity", model: "m" } });
+		const args = workerStartArgs({ ...base, worktree: "current", candidate: { agent: "antigravity", model: "m" } });
 
 		expect(args).not.toContain("--name");
 		expect(args).not.toContain("--effort");
+	});
+
+	test("an existing worktree selector is passed through without --name", () => {
+		const args = workerStartArgs({ ...base, worktree: "name:feature-x", candidate });
+
+		expect(args).toContain("name:feature-x");
+		expect(args).not.toContain("--name");
 	});
 });
 
@@ -130,6 +144,15 @@ describe("main", () => {
 		expect(stdout()).toContain("== find-it");
 		expect(stdout()).toContain("--task-title scout: find-it");
 		expect(stdout()).toContain(`find it\n\n---\n${presets.roles.scout.rules}`);
+	});
+
+	test("--worktree replaces the role's worktree and suppresses --name in a dry run", async () => {
+		const spec = writeSpec("wt.md");
+
+		await main(["build", "--dry", "--model", "m", "--worktree", "name:feature-x", spec]);
+
+		expect(stdout()).toContain("--worktree name:feature-x");
+		expect(stdout()).not.toContain("--name wt");
 	});
 
 	test("missing spec exits 1 so a typo cannot pass as success", async () => {

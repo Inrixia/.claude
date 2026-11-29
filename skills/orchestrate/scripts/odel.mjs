@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Starts Orca workers from role presets on the cheapest available model outside the coordinator's own quota pool.
 //   odel status [--self <pool>]
-//   odel <role> [--agent <id>] [--model <id>] [--effort <level>] [--self <pool>] [--dry] <spec.md>... [-- <extra worker-start flags>]
+//   odel <role> [--agent <id>] [--model <id>] [--effort <level>] [--worktree <selector>] [--self <pool>] [--dry] <spec.md>... [-- <extra worker-start flags>]
 //   odel exhausted <pool> [--until <ISO>] | --clear
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,11 +13,11 @@ import { readState, updateState } from "./state.mjs";
 
 export const MAX_PARALLEL_STARTS = 4;
 const ORCA = process.env.ORCA_CLI_COMMAND ?? "orca";
-const VALUE_FLAGS = new Set(["agent", "model", "effort", "self", "until"]);
+const VALUE_FLAGS = new Set(["agent", "model", "effort", "self", "until", "worktree"]);
 const BOOLEAN_FLAGS = new Set(["dry", "clear"]);
 const USAGE = `usage:
   odel status [--self <pool>]
-  odel <${Object.keys(presets.roles).join("|")}> [--agent <id>] [--model <id>] [--effort <level>] [--self <pool>] [--dry] <spec.md>... [-- <extra worker-start flags>]
+  odel <${Object.keys(presets.roles).join("|")}> [--agent <id>] [--model <id>] [--effort <level>] [--worktree <selector>] [--self <pool>] [--dry] <spec.md>... [-- <extra worker-start flags>]
   odel exhausted <pool> [--until <ISO>] | --clear`;
 
 export const parseArgs = (argv) => {
@@ -46,7 +46,7 @@ export const specName = (specPath) =>
 
 export const composeSpec = (spec, role) => `${spec}\n\n---\n${role.rules}\n${presets.contract}\n`;
 
-export const workerStartArgs = ({ roleName, role, candidate, name, specFile, extra }) => [
+export const workerStartArgs = ({ roleName, worktree, candidate, name, specFile, extra }) => [
 	"orchestration",
 	"worker-start",
 	"--environment",
@@ -57,12 +57,12 @@ export const workerStartArgs = ({ roleName, role, candidate, name, specFile, ext
 	candidate.model,
 	...(candidate.effort ? ["--effort", candidate.effort] : []),
 	"--worktree",
-	role.worktree,
+	worktree,
 	"--task-title",
 	`${roleName}: ${name}`,
 	"--spec-file",
 	specFile,
-	...(role.worktree === "new-child" ? ["--name", name] : []),
+	...(worktree === "new-child" ? ["--name", name] : []),
 	...extra,
 ];
 
@@ -147,6 +147,7 @@ const mapLimit = async (items, limit, fn) => {
 const startRole = async (roleName, { flags, positionals: specPaths, extra }) => {
 	const role = presets.roles[roleName];
 	const candidate = resolveCandidate(roleName, role, flags);
+	const worktree = flags.worktree ?? role.worktree;
 	const tempDir = mkdtempSync(join(tmpdir(), "odel-"));
 
 	let failed = false;
@@ -162,7 +163,7 @@ const startRole = async (roleName, { flags, positionals: specPaths, extra }) => 
 		const specFile = join(tempDir, `${name}.md`);
 		const composed = composeSpec(readFileSync(specPath, "utf8"), role);
 		writeFileSync(specFile, composed);
-		workers.push({ name, composed, args: workerStartArgs({ roleName, role, candidate, name, specFile, extra }) });
+		workers.push({ name, composed, args: workerStartArgs({ roleName, worktree, candidate, name, specFile, extra }) });
 	}
 
 	if (flags.dry) {
