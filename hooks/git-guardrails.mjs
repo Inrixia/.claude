@@ -5,6 +5,8 @@
 // Handles `git -C <dir>` and other global options, env prefixes, compound commands, quoting and
 // `sh -c "..."`. Heredoc bodies (commit messages) are ignored.
 // Also imported by hooks/agent-gh-token.mjs (commands) and ~/.gemini/config/plugins/claude-parity/hooks/pre-tool.mjs.
+import { preToolUseDecision } from "./preToolUseDecision.mjs";
+
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
 const SEPARATORS = new Set([";", "&", "|", "\n", "(", ")", "`"]);
 // Global options that take a separate value: `git -C dir`, `git -c k=v`, `git --git-dir dir`.
@@ -154,10 +156,5 @@ if (import.meta.main) {
 	const cmd = JSON.parse(raw).tool_input?.command ?? "";
 	const denied = checkPersonalGit(cmd);
 	const reason = denied ?? check(cmd);
-	if (reason)
-		console.log(
-			JSON.stringify({
-				hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: denied ? "deny" : "ask", permissionDecisionReason: reason },
-			}),
-		);
+	if (reason) preToolUseDecision(denied ? "deny" : "ask", reason);
 }

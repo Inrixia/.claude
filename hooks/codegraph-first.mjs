@@ -12,22 +12,15 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { findUp } from "./findUp.mjs";
+import { preToolUseDecision } from "./preToolUseDecision.mjs";
 
 const SEARCH_CMD = /^\s*(rg|grep|egrep|fd|find|git\s+grep)\s/;
 const CODEGRAPH_CMD = /^\s*codegraph(\.cmd)?\s/;
 const CLI = join(dirname(process.execPath), "node_modules", "@colbymchenry", "codegraph", "npm-shim.js");
 const DB = join(".codegraph", "codegraph.db"); // ~/.codegraph is the global config dir, not an index
 
-const findUp = (dir, marker) => {
-	for (;;) {
-		if (existsSync(join(dir, marker))) return dir;
-		if (dirname(dir) === dir) return null;
-		dir = dirname(dir);
-	}
-};
 const codegraph = (...args) => [process.execPath, [CLI, ...args], { stdio: "ignore", windowsHide: true }];
-const deny = (reason) =>
-	console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }));
 const howTo = (root) => `codegraph_explore (projectPath "${root}") or \`codegraph explore "<symbols or question>"\``;
 
 let raw = "";
@@ -69,10 +62,10 @@ const target = resolve(cwd, args.projectPath ?? args.path ?? ".");
 const git = findUp(target, ".git");
 if (git && !existsSync(join(git, DB))) {
 	const built = existsSync(CLI) && spawnSync(...codegraph("init", "-y", "--local-only", git)).status === 0;
-	if (built && !query) deny(`Built a CodeGraph index for ${git} just now. Query it first: ${howTo(git)}.`);
+	if (built && !query) preToolUseDecision("deny", `Built a CodeGraph index for ${git} just now. Query it first: ${howTo(git)}.`);
 	process.exit(0); // queries run against the new index; failed builds fail open
 }
 if (query) process.exit(0);
 const root = git ?? findUp(target, DB);
 if (!root || existsSync(flag)) process.exit(0);
-deny(`CodeGraph index at ${root}. Query it first: ${howTo(root)}. Grep/Glob unlock for the rest of the session after one CodeGraph call.`);
+preToolUseDecision("deny", `CodeGraph index at ${root}. Query it first: ${howTo(root)}. Grep/Glob unlock for the rest of the session after one CodeGraph call.`);

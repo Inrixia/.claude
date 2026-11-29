@@ -2,6 +2,7 @@
 // echo > file, inline python/node file I/O). Read/Edit/Write keep file state tracked, respect
 // Read deny rules, and produce reviewable diffs. Multi-file bulk edits (globs, xargs) stay allowed.
 import { pathToFileURL } from "node:url";
+import { preToolUseDecision } from "./preToolUseDecision.mjs";
 
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g;
 const QUOTED = /'[^']*'|"(?:\\.|[^"\\])*"/g;
@@ -62,10 +63,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	let raw = "";
 	for await (const chunk of process.stdin) raw += chunk;
 	const reason = check(JSON.parse(raw).tool_input?.command ?? "");
-	if (reason)
-		console.log(
-			JSON.stringify({
-				hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
-			}),
-		);
+	if (reason) preToolUseDecision("deny", reason);
 }

@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { commands } from "./git-guardrails.mjs";
+import { preToolUseDecision } from "./preToolUseDecision.mjs";
 
 export const getBotsDir = () => process.env.GH_AGENT_BOTS_DIR || join(homedir(), ".config", "gh-agent-bots");
 export const ghConfigDir = (agent) =>
@@ -136,13 +137,6 @@ if (import.meta.main) {
 		const cmd = JSON.parse(raw || "{}").tool_input?.command ?? "";
 		const denied = checkPersonalGh(cmd);
 		const reason = denied ?? (await checkGh(cmd, process.argv[2]));
-		if (reason) {
-			const permissionDecision = denied ? "deny" : "ask";
-			console.log(
-				JSON.stringify({
-					hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason: reason },
-				}),
-			);
-		}
+		if (reason) preToolUseDecision(denied ? "deny" : "ask", reason);
 	}
 }
