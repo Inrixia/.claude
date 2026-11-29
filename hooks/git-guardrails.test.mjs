@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { check, checkPersonalGit } from "./git-guardrails.mjs";
+import { check, checkPersonalGit, hasGitPush } from "./git-guardrails.mjs";
 
 const ASK = [
 	"git reset --hard",
@@ -25,6 +25,7 @@ const ASK = [
 	"git restore :/",
 	"git switch --discard-changes main",
 	"git switch -f main",
+	"git switch -fc main",
 	"git branch -D feature",
 	"git branch -d -f feature",
 	"git branch --delete --force feature",
@@ -81,6 +82,8 @@ const DENY_PERSONAL = [
 	'git -c "credential.helper=manager" push',
 	"git -ccredential.helper= push",
 	"git --config-env credential.helper=HELPER push",
+	"git --config-env=credential.helper=HELPER push",
+	"git -c Credential.helper= push",
 	"cd repo && git -C x -c credential.helper= fetch",
 	"sh -c 'git -c credential.helper= fetch'",
 	"git 2>&1 -c credential.helper= push",
@@ -112,6 +115,23 @@ describe("git-guardrails", () => {
 
 		test.for([...ALLOW, ...NOT_DENIED_PERSONAL])("does not deny: %s", (cmd) => {
 			expect(checkPersonalGit(cmd)).toBeNull();
+		});
+	});
+
+	describe("hasGitPush", () => {
+		test.for(["git push", "cd r && git push", "git -C d push", 'sh -c "git push origin main"'])(
+			"detects git push: %s",
+			(cmd) => {
+				expect(hasGitPush(cmd)).toBe(true);
+			},
+		);
+
+		test.for([
+			"git status",
+			"git commit -F - <<'EOF'\ngit push\nEOF",
+			'gh pr create --body "run git push"',
+		])("ignores non-push command: %s", (cmd) => {
+			expect(hasGitPush(cmd)).toBe(false);
 		});
 	});
 });
