@@ -7,8 +7,8 @@
 		{ "id": "codex", "agent": "codex", "rateLimit": "codex" }
 	],
 	"models": [
-		{ "agent": "antigravity", "model": "gpt-oss-120b-medium", "tier": "cheap", "fixedEffort": true },
 		{ "agent": "antigravity", "model": "gemini-3.8-flash", "tier": "cheap" },
+		{ "agent": "antigravity", "model": "gpt-oss-120b-medium", "tier": "cheap", "fixedEffort": true },
 		{ "agent": "antigravity", "model": "gemini-4-hydrogen", "tier": "mid" },
 		{ "agent": "antigravity", "model": "claude-sonnet-5-5", "tier": "mid" },
 		{ "agent": "antigravity", "model": "gemini-4-neon", "tier": "high" },
