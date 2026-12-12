@@ -14,6 +14,7 @@
 - Editing `.rs`/`Cargo.toml`: `rust`
 - Writing or fixing tests: `vitest`
 - Reviewing, debugging or fixing a bug: `review`
+- Committing, rebasing or opening a PR: `git`
 
 ## Commands
 

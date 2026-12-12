@@ -25,6 +25,6 @@
 
 ## Git
 - Commit, push, PR only when asked. A commit request is not a push request; never chain commit and push.
-- Match the repo's commit style (`git log --oneline -20`). Imperative subject <= 72 chars naming the behavior changed, never "update X" or "fix bug"; body only for the why. One concern per commit. Code, comments, commits and PRs use plain ASCII punctuation: no em dashes. Never hand-write AI attribution or Co-Authored-By trailers: a git hook adds your bot's Co-authored-by trailer to commits you make.
+- Before committing, rewording or opening a PR, load the `git` skill: commit series structure, message format, integration. Code, comments, commits and PRs use plain ASCII punctuation: no em dashes. Never hand-write AI attribution or Co-Authored-By trailers: a git hook adds your bot's trailer.
 - `gh` and `git push`/`fetch` always run as your GitHub App bot (inrixia-claude / inrixia-gemini), never as the user's account. Bot permission error ("Resource not accessible by integration", "without `workflows` permission", 401/403/404): stop, report the command, error and missing App permission, and wait. Never retry with the user's gh config, a token, or swapped git credentials; hooks deny it. Acting as the user needs their explicit instruction in a message, and the user runs that command themselves.
 - No destructive git without an explicit ask: `reset --hard`, `clean -f`, `checkout .`/`restore .`, `branch -D`, force push. Prefer `stash`, new branches, `--force-with-lease` when asked to force.

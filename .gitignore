@@ -29,6 +29,7 @@
 !/skills/code-readability/
 !/skills/agents-bootstrap/
 !/skills/orchestrate/
+!/skills/git/
 
 *.bak
 *.bak.*
