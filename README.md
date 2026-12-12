@@ -13,6 +13,7 @@ Personal Claude Code configuration. The `.gitignore` is an allowlist: only the f
 | `skills/review` | Code review, verifying findings, debugging and fixing at the root cause. |
 | `skills/code-design` | Language-agnostic code design and smells: reuse, ownership, construction, errors, layout. |
 | `skills/code-readability` | Language-agnostic readability: naming, explaining consts, line shape, blank-line paragraphs, flow, comments. |
+| `skills/git` | Commit series structure for review, message format, integrating worker commits, rebase over merge, PRs, attribution, history safety. Portable for vendoring. |
 | `skills/agents-bootstrap` | Sets up or audits a repo's `AGENTS.md`, vendored skills and `update-skills` caller workflow. |
 | `hooks/` | PreToolUse/PostToolUse hooks. Run `npm test` after `npm i` in a worktree or clone (the live config dir never needs it). |
 | `git-hooks/agent-trailers.sh` | Global git config hook: adds the agent's bot trailer to commits made from an agent shell (`CLAUDECODE`/`ANTIGRAVITY_AGENT`). |
