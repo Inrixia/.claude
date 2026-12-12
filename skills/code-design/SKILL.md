@@ -30,8 +30,8 @@ Custom code is the last resort. Before designing a function, helper, class, scri
 - Option and config types live with the class that consumes them; composing classes reuse them (`CacheOptions.memory: MemoryStoreOptions`), never mirror them.
 - One shape per concept end to end (memory, wire, disk): no parallel `Stored`/`Persisted`/`Entry` variants converted between layers.
 - A type lives in its owner's file, not in a file holding that one type.
-- Map-like APIs use the platform vocabulary: `get`/`set`/`delete`/`has`/`keys`, `getOrInsertComputed`, not `read`/`write`/`remove`.
-- `_x`: a private method that exists only to be called by the public `x` of the same name (`delete` calls `_delete(key, reason)`); declared directly beside `x`.
+- APIs generally align with platform vocabulary eg for a Map type: `get`/`set`/`delete`/`has`/`keys`, `getOrInsertComputed`, not `read`/`write`/`remove`.
+- Private methods that exist only to be called by the public method of the same name use `_` syntax (`delete` calls `_delete`).
 - Classes keyed by identity (url, path, id): `static from(...)` with a private constructor, instances cached in a static map named for what it holds (`Apple.apples`). Same key, same instance.
 - Constructors validate: throw on state that should not exist.
 - A function that fails throws; one whose value is known to be absent returns `undefined`/`None`. No `{ ok, error }` bags: errors propagate until something can handle them.
